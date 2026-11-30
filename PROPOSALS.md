@@ -287,6 +287,8 @@ the looper then marks it `promoted` or `declined` here with the date.
   tacplus-dev/launcher, then a gRPC health check on 8444). It got no further than NOT_SERVING because
   ServiceManager needs a kernel endpoint, and no kernel image is published to run against. A scripted
   check, and a kernel (or stub) to bootstrap against, would let it reach SERVING and check TLS 8443. It
-  belongs with the release CI (#2).
+  belongs with the release CI (#2). It would also cover #46's acceptance that the image stays up under the launcher past
+  `HEALTH_TIMEOUT` (5m) and reports SERVING: today `ReleaseImageHealthPortTest` checks only the Dockerfile's
+  `HEALTH_PORT`, and the running image is checked by the fleet's deploy (tacplus-dev/operator#61).
 
 ## Promoted / declined
