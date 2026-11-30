@@ -48,7 +48,10 @@ COPY --from=launcher /launcher /usr/local/bin/launcher
 USER nonroot
 
 ENV LAUNCH_CMD="java -XX:+UseG1GC -XX:MaxGCPauseMillis=20 -XX:InitiatingHeapOccupancyPercent=35 -Djava.awt.headless=true -jar /app/event-bus.jar"
-ENV HEALTH_PORT=8443
+# The launcher's probe is plaintext without HEALTH_CA, so it probes the chassis's
+# plaintext grpc.health.v1 listener (health_probe_port, 8444), as the kubelet does,
+# never TLS 8443 (#46).
+ENV HEALTH_PORT=8444
 
 VOLUME /var/lib/eventbus/data
 
