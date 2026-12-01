@@ -32,3 +32,8 @@ Append-only: add entries at the end, never edit or remove one (CI enforces it). 
 - 2026-11-28 looper release v0.2.0 (https://github.com/tacplus-dev/eventbus/releases/tag/v0.2.0)
 - 2026-11-28 looper issue Release image: 79 unfixed MEDIUM/LOW base-image advisories; the Dockerfile's FROMs follow latest and it has no HEALTHCHECK (trivy DS-0001, DS-0026) (#31)
 - 2026-11-28 looper issue Pinned images behind their lines: relock (tacplus.lock: tacplus 2.6.14 → 2.6.16, and 1 more) (#40)
+- 2026-11-29 looper issue Pinned images behind their lines: relock (tacplus.lock: tacplus 2.6.16 → 2.6.17, and 1 more) (#44)
+- 2026-11-30 looper issue Release image's launcher kills eventbus every ~5m: HEALTH_PORT=8443 (TLS) with launcher v0.1.0's plaintext probe (#46)
+- 2026-12-01 looper release v0.2.1 (https://github.com/tacplus-dev/eventbus/releases/tag/v0.2.1)
+- 2026-12-01 looper release v0.2.2 (https://github.com/tacplus-dev/eventbus/releases/tag/v0.2.2)
+- 2026-12-01 looper release v0.2.3 (https://github.com/tacplus-dev/eventbus/releases/tag/v0.2.3)
