@@ -1,0 +1,75 @@
+= init
+> Bash /usr/local/bin/repo-looper --repo eventbus --issue-text 2 | tail -40; gh run list --repo tacplus-dev/eventbus --workflow release.yml --limit 10
+< 1. `gh workflow run release.yml --repo tacplus-dev/eventbus -f version=v0.1.4 -f existing=true`. This publishes `:0.1.4` and `:0.1`. 2. `gh workflow run release.yml --repo tacplus-dev/eventbus -f version=v0.1.9`. This is a dry run: it prints `0.1.9` and `0.1` and publishes nothing.  Comment here onc...
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/2; gh workflow run release.yml --repo tacplus-dev/eventbus -f version=v0.1.4 -f existing=true 2>&1; git ls-remote --tags origin 'v0.1.*' | grep -v '\^{}'; gh issue view 2 --repo tacplus-dev/eventbus --json labels,body -q '.labels[].name, .body' | tail -1...
+< could not create workflow dispatch event: HTTP 403: Resource not accessible by integration (https://api.github.com/repos/tacplus-dev/eventbus/actions/workflows/433473097/dispatches) f8ac2fcaff9afaebde2e57e98c55abc074177211	refs/tags/v0.1.0 193959e16d2aac47a5b00c4fb4090aaae2fd5e1b	refs/tags/v0.1.1 20...
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/2; git ls-remote origin 'refs/heads/release/*'; gh issue list --repo tacplus-dev/eventbus --state all --limit 15 --json number,title,state -q '.[]|"\(.number) \(.state) \(.title)"'; gh api repos/tacplus-dev/fleet-seatrials/contents/fleet.yaml -H 'Accept:...
+< ad8cf67c2e140c2b7f7534531996fff3e80b08fb	refs/heads/release/0.1 49 OPEN The release build of release/0.1 is red at ad8cf67 46 CLOSED Release image's launcher kills eventbus every ~5m: HEALTH_PORT=8443 (TLS) with launcher v0.1.0's plaintext probe 44 CLOSED Pinned images behind their lines: relock (ta...
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+> Bash T=$(curl -s "https://ghcr.io/token?scope=repository:tacplus-dev/eventbus:pull" | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["token"])'); for t in 0.2 0.2.3 0.2.2 0.1; do echo -n "$t "; curl -sI -H "Authorization: Bearer $T" -H 'Accept: application/vnd.oci.image.index.v1+json' https://...
+< 0.2 HTTP/2 200  docker-content-digest: sha256:2a4f050ec70df5d7072d677359492bfc12e0bfa8ed55aae8ca6f23eb99b07b53  0.2.3 HTTP/2 200  docker-content-digest: sha256:2a4f050ec70df5d7072d677359492bfc12e0bfa8ed55aae8ca6f23eb99b07b53  0.2.2 HTTP/2 200  docker-content-digest: sha256:af248d247762d9e870125fc8c5...
+= thinking_tokens
+= thinking_tokens
+> Bash cat > /tmp/c2.md <<'EOF' **Only the `0.1` line is left, and I can't release it myself. A member needs to dispatch it or decide it isn't needed.**  **Where things stand (2026-12-01)** - Four tag pushes have run `release.yml`, all green: v0.2.0 through v0.2.3. The last one is run 46376603458, for #46....
+< https://github.com/tacplus-dev/eventbus/issues/2#issuecomment-7296485241 https://github.com/tacplus-dev/eventbus/issues/2
+I've asked for a member's decision on the issue. Now saving a checkpoint before ending the run.
+> Bash /usr/local/bin/repo-looper --repo eventbus --issue 2 --checkpoint "needs-decision (comment 7296485241): v0.2.0-v0.2.3 released green by tag push; :0.2 = :0.2.3 (2a4f050e), package public, v0.2.3 Latest. No :0.1 (404); dispatch still 403 for my token. fleet-seatrials now builds from source (images: s...
+< Author identity unknown  *** Please tell me who you are.  Run    git config --global user.email "you@example.com"   git config --global user.name "Your Name"  to set your account's default identity. Omit --global to set the identity only in this repository.  fatal: empty ident name (for <looper-2@lo...
+= thinking_tokens
+= thinking_tokens
+> Bash git config user.name "tacplus-looper" && git config user.email "looper-2@tacplus.dev" && /usr/local/bin/repo-looper --repo eventbus --issue 2 --checkpoint "needs-decision (comment 7296485241): v0.2.0-v0.2.3 released green by tag push; :0.2 = :0.2.3 (2a4f050e), package public, v0.2.3 Latest. No :0.1 ...
+< [2026-12-01T00:34:29Z] checkpoint of #2 (a step) pushed to looper/eventbus-2:  2 files changed, 506 insertions(+)
+> Bash git fetch -q origin looper/eventbus-2 && git show --stat FETCH_HEAD | head -20
+< commit 6da33c586c24e88642e2f498d21a7d5f94c5e6ea Author: tacplus-looper <looper-2@tacplus.dev> Date:   Tue Dec 1 00:34:28 2026 +0000      looper: work in progress on #2 (a step)          needs-decision (comment 7296485241): v0.2.0-v0.2.3 released green by tag push; :0.2 = :0.2.3 (2a4f050e), package p...
+= thinking_tokens
+= thinking_tokens
+I didn't release the `0.1` line again this run: my token still can't start `release.yml` by hand (`HTTP 403: Resource not accessible by integration`). I've asked for a member's decision and labelled the issue `needs-decision`.
+
+**State as of 2026-12-01:**
+- Four releases have run from tag pushes, all green: v0.2.0, v0.2.1, v0.2.2 and v0.2.3 (the last is run 46376603458).
+- The line tag only moves forward: `:0.2` points to the same image as `:0.2.3` (`2a4f050e…`), and `:0.2.2` keeps its own image.
+- The package is public (I read it without a credential), and v0.2.3 is marked Latest.
+- There is still no `:0.1` image (ghcr returns 404).
+- fleet-seatrials no longer needs a published image for its first deploy: its `fleet.yaml` now builds eventbus from the source tag (`images: source`).
+
+**The question on the issue (comment 7296485241):**
+1. **Publish `0.1`:** a member runs the `existing=true` dispatch for v0.1.4, which publishes `:0.1.4` and `:0.1`, plus a dry run for v0.1.9.
+2. **Close without a `0.1` image:** accept the four `0.2` releases as the proof the acceptance asks for, since they already show a patch moving its own line and no other.
+
+I recommend option 1 only if some fleet will pull `ghcr.io/tacplus-dev/eventbus:0.1` instead of building from source.
+
+The run is checkpointed to `looper/eventbus-2` with no code change. The first checkpoint attempt failed for lack of a git identity, so I set one in this repository only and it went through.
+
+One problem: the tool's checkpoint commit (6da33c5) added `.looper/prompt.md` and `.looper/claude.log`. The prompt file holds this run's nonce, which the rules say must not be written anywhere. I didn't remove it, because that would need a force-push. Someone with access to the looper should look at that.
+
+**Trace check:** no service handler is touched.
+= success: I didn't release the `0.1` line again this run: my token still can't start `release.yml` by hand (`HTTP 403: Resource not accessible by integration`). I've asked for a member's decision and labelled the issue `needs-decision`.
+
+**State as of 2026-12-01:**
+- Four releases have run from tag pushes, all green: v0.2.0, v0.2.1, v0.2.2 and v0.2.3 (the last is run 46376603458).
+- The line tag only moves forward: `:0.2` points to the same image as `:0.2.3` (`2a4f050e…`), and `:0.2.2` keeps its own image.
+- The package is public (I read it without a credential), and v0.2.3 is marked Latest.
+- There is still no `:0.1` image (ghcr returns 404).
+- fleet-seatrials no longer needs a published image for its first deploy: its `fleet.yaml` now builds eventbus from the source tag (`images: source`).
+
+**The question on the issue (comment 7296485241):**
+1. **Publish `0.1`:** a member runs the `existing=true` dispatch for v0.1.4, which publishes `:0.1.4` and `:0.1`, plus a dry run for v0.1.9.
+2. **Close without a `0.1` image:** accept the four `0.2` releases as the proof the acceptance asks for, since they already show a patch moving its own line and no other.
+
+I recommend option 1 only if some fleet will pull `ghcr.io/tacplus-dev/eventbus:0.1` instead of building from source.
+
+The run is checkpointed to `looper/eventbus-2` with no code change. The first checkpoint attempt failed for lack of a git identity, so I set one in this repository only and it went through.
+
+One problem: the tool's checkpoint commit (6da33c5) added `.looper/prompt.md` and `.looper/claude.log`. The prompt file holds this run's nonce, which the rules say must not be written anywhere. I didn't remove it, because that would need a force-push. Someone with access to the looper should look at that.
+
+**Trace check:** no service handler is touched.
+= usage: {"claude-opus-5-5":{"inputTokens":18,"outputTokens":4722,"cacheReadInputTokens":412116,"cacheCreationInputTokens":39458,"webSearchRequests":0,"costUSD":0.4925991999999999,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":1110,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
