@@ -290,5 +290,17 @@ the looper then marks it `promoted` or `declined` here with the date.
   belongs with the release CI (#2). It would also cover #46's acceptance that the image stays up under the launcher past
   `HEALTH_TIMEOUT` (5m) and reports SERVING: today `ReleaseImageHealthPortTest` checks only the Dockerfile's
   `HEALTH_PORT`, and the running image is checked by the fleet's deploy (tacplus-dev/operator#61).
+- **looper-scan's `unfiled.json` counts a finding as filed when an open issue only names its rule id**
+  (2026-12-02, #43, looper#211; for tacplus-dev/looper): tonight's report (#52's build `eae892a`, tacplus 2.7.2)
+  had 25 HIGH `USO_UNSAFE_OBJECT_SYNCHRONIZATION` findings failing the policy, in generated
+  `chassis/memberport/MemberPort.java` and `chassis/rotation/StreamRotation.java`. `unfiled.json` was empty
+  because open #35 mentions that id in passing, for #29's old `CollectionRuntime.java:102` finding, which is a
+  different cause. A SAST rule id (SpotBugs, Semgrep) names a class of bug, not one advisory. For those, match on
+  id and `where`, not on id alone. The scan put these findings on #43 by hand (tacplus-dev/tacplus#1072).
+- **Item 2's auditors cannot resolve the multi-module tree** (2026-12-02): `osv-scanner scan source -r .` fails
+  on `server/pom.xml` (`eventbus-model 1.2.0-SNAPSHOT: not found`, an in-reactor module), and `trivy fs` stops on
+  Maven Central's `429 Too Many Requests` (`Retry-After: 1424`). Tonight the scan resolved server's tree with a
+  copy of its pom without the reactor dependency. A cached `~/.m2` (or `mvn dependency:tree` output) in the
+  scan job would let each auditor see the full tree.
 
 ## Promoted / declined
