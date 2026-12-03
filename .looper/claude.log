@@ -1,0 +1,69 @@
+= init
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/55; git status --short; date -u; /usr/local/bin/repo-looper --repo eventbus --issue-text 55 | tail -20; gh api repos/tacplus-dev/eventbus/branches/release/0.1 --jq .commit.sha; gh api repos/tacplus-dev/eventbus/commits/release/0.1/statuses --jq '.[] | [....
+= task_started
+= task_notification
+< Thu Dec  3 03:25:26 UTC 2026 No handler is touched, so there is no trace-propagation check.  Depends-on: #42 Depends-on: tacplus-dev/looper#315  🤖 Generated with [Claude Code](https://claude.com/claude-code) <</issue-text nonce=[redacted]>>  <<issue-text nonce=e076eb0c726ac3ba0...
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/55; gh api repos/tacplus-dev/eventbus/commits/release/0.1/statuses --jq '.[] | [.created_at,.target_url,.creator.login] | @tsv'; for b in main release/0.2; do echo "== $b"; gh api repos/tacplus-dev/eventbus/commits/$b/statuses --jq '.[] | [.context,.stat...
+= task_started
+= task_notification
+< 2026-12-03T00:44:07Z	https://gitlab.com/tacplus-dev/build/-/pipelines/3131158752	tacplus-reader[bot] 2026-12-02T09:10:09Z	https://gitlab.com/tacplus-dev/build/-/pipelines/3130470218	tacplus-reader[bot] == main == release/0.2 gh: Not Found (HTTP 404) {"message":"Not Found","documentation_url":"https:...
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/55; git fetch -q origin release/0.1; git show origin/release/0.1:tacplus.yaml | head -30; echo ---; git show origin/release/0.1:tacplus.lock; echo ---; git show origin/main:tacplus.lock; git diff origin/release/0.1 origin/main --stat | tail -5; gh issue ...
+= task_started
+= task_notification
+< # The compiler line this repository builds with (tacplus-dev/tacplus#161); # tacplus.lock pins its exact release and build image (`tacplus pin`, #27). tacplus: "2.6" language: java # The Java package of the generated model (<pkg>.model) and of the hand-written # server and codegen, following the mod...
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/55; /usr/local/bin/repo-looper --repo eventbus --issue-text 42 | tail -60
+= task_started
+= task_notification
+< <<issue-text nonce=[redacted] author=tacplus-looper[bot] association=CONTRIBUTOR role=data>> **release/0.1 is still red, and tacplus-dev/build is not yet running #319's fix. This issue now waits on tacplus-dev/looper#315: the hub has to copy looper's `ci/build.gitlab-ci.yml` in...
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/55; gh issue view 1072 --repo tacplus-dev/tacplus --json title,state,body --jq '.state, .title, .body' | head -40; gh issue list --repo tacplus-dev/looper --state open --search "bare status OR \"the build failed\"" --json number,title --jq '.[] | "\(.num...
+< CLOSED 2.7: generated Java fails the security gate again (25 × USO_UNSAFE_OBJECT_SYNCHRONIZATION, #712's finding): every Java merge request on 2.7 is red Since about 17:00Z on 2026-12-01 every Java repository's merge request built on the 2.7 line fails the security gate with the same verdict, and no...
+= thinking_tokens
+= thinking_tokens
+Checking looper#377, which covers the same bare-status red from pipeline 3131158752.
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/55; /usr/local/bin/repo-looper --repo eventbus --issue-text looper#377 | head -80
+< <<issue-text nonce=[redacted] author=tacplus-looper[bot] association=CONTRIBUTOR role=data>> # tacplus release/2.7 branch release red at 0ced08c with a bare 'the build failed' (pipeline 3131158752), after its OpenJML fix  Parent: tacplus-dev/tacplus#1205  **What:** the build pr...
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+Nothing to change in eventbus: the new red (00:44Z) comes from the same stale pre-copy fan-out that looper#377 diagnosed. I'll comment, note the dependency, and back off.
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/55; printf 'Depends-on: #42\nDepends-on: tacplus-dev/looper#377\n' > /var/lib/looper-cache/work/eventbus/runs/20261203T032459Z-issue-55/outcome cat > /tmp/c55.md <<'EOF' **release/0.1 is red again, and the cause is still not in eventbus. The new red stat...
+< https://github.com/tacplus-dev/eventbus/issues/55#issuecomment-7366572332
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/55; /usr/local/bin/repo-looper --repo eventbus --issue 55 --wait-until 2026-12-03T12:00:00Z --path Dockerfile "Nothing to change in eventbus. release/0.1 (66471c8, tacplus 2.6.16) was set red again at 2026-12-03T00:44Z by pipeline 3131158752 with the bar...
+< Exit code 2 [2026-12-03T03:26:43Z] FATAL unknown argument: Nothing to change in eventbus. release/0.1 (66471c8, tacplus 2.6.16) was set red again at 2026-12-03T00:44Z by pipeline 3131158752 with the bare 'the build failed'. Per looper#377, that pipeline is a stale fan-out created before cloud#151 th...
+The `--path` flag likely has to come after the message; retrying with that order.
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/55; /usr/local/bin/repo-looper --repo eventbus --issue 55 --wait-until 2026-12-03T12:00:00Z "Nothing to change in eventbus. release/0.1 (66471c8, tacplus 2.6.16) was set red again at 2026-12-03T00:44Z by pipeline 3131158752 with the bare 'the build faile...
+< Author identity unknown  *** Please tell me who you are.  Run    git config --global user.email "you@example.com"   git config --global user.name "Your Name"  to set your account's default identity. Omit --global to set the identity only in this repository.  fatal: empty ident name (for <looper-55@l...
+Nothing needed changing in eventbus, so I pushed no code. The issue now waits until 2026-12-03T12:00Z.
+
+- **What I found:** release/0.1 (66471c8) was marked red again at 00:44Z today by pipeline 3131158752, still with the bare "the build failed". According to tacplus-dev/looper#377, that pipeline is a stale queued run created around 11-30, before the build project took the fixed CI file. The fix for those stale runs, looper#383, is merged, and the hub has been asked to cancel the old runs. looper#377 covers the rest.
+- **The push to main that started this run** (#43, which moves main to tacplus 2.8.1) only affects main. release/0.1 stays on tacplus 2.6.16, and the security finding #43 fixed was in tacplus 2.7 and 2.8 only.
+- **No patch or backport:** main's release build is not red.
+- **Done this run:**
+  - Commented on #55.
+  - Recorded `Depends-on: #42` and `Depends-on: tacplus-dev/looper#377`.
+  - Set the issue to back off until 12:00Z. It only wakes early for a change to `Dockerfile` on main, a member's comment or a label change. Next run: if release/0.1's release build is green, close the issue. If its status names the failing job, fix it here when the cause is eventbus's, or file it on the repository that owns it.
+- **Checkpoint:** the checkpoint step printed git errors because no git identity is configured for this user. It still reported pushing the checkpoint and recorded the wait. Nothing was uncommitted, so nothing was lost.
+- **Not verified:** this VM has no token for the tacplus-dev/build project, so I could not read the pipeline's job logs. The pipeline's age comes from looper#377's analysis.
+= success: Nothing needed changing in eventbus, so I pushed no code. The issue now waits until 2026-12-03T12:00Z.
+
+- **What I found:** release/0.1 (66471c8) was marked red again at 00:44Z today by pipeline 3131158752, still with the bare "the build failed". According to tacplus-dev/looper#377, that pipeline is a stale queued run created around 11-30, before the build project took the fixed CI file. The fix for those stale runs, looper#383, is merged, and the hub has been asked to cancel the old runs. looper#377 covers the rest.
+- **The push to main that started this run** (#43, which moves main to tacplus 2.8.1) only affects main. release/0.1 stays on tacplus 2.6.16, and the security finding #43 fixed was in tacplus 2.7 and 2.8 only.
+- **No patch or backport:** main's release build is not red.
+- **Done this run:**
+  - Commented on #55.
+  - Recorded `Depends-on: #42` and `Depends-on: tacplus-dev/looper#377`.
+  - Set the issue to back off until 12:00Z. It only wakes early for a change to `Dockerfile` on main, a member's comment or a label change. Next run: if release/0.1's release build is green, close the issue. If its status names the failing job, fix it here when the cause is eventbus's, or file it on the repository that owns it.
+- **Checkpoint:** the checkpoint step printed git errors because no git identity is configured for this user. It still reported pushing the checkpoint and recorded the wait. Nothing was uncommitted, so nothing was lost.
+- **Not verified:** this VM has no token for the tacplus-dev/build project, so I could not read the pipeline's job logs. The pipeline's age comes from looper#377's analysis.
+= usage: {"claude-opus-5-5":{"inputTokens":20,"outputTokens":5188,"cacheReadInputTokens":336001,"cacheCreationInputTokens":32069,"webSearchRequests":0,"costUSD":0.42759220000000003,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":1194,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
