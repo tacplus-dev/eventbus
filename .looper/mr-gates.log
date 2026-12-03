@@ -1,0 +1,12 @@
+the local build of eventbus 00e6a71, the gates full on base 504b66f, in the build image it pins, on this looper VM: its full log is /var/lib/looper-cache/work/eventbus/runs/20261203T002303Z-issue-63/builds/20261203T023057Z-119316552.log
+it is waiting for a build slot: all 2 of this looper VM's (LOOPER_VM_BUILDS) are taken: looper#18 fbb7536, gateway#96 f3167b0
+[2026-12-03T02:40:58Z] waiting for the local build's verdict: running since 10m
+[2026-12-03T02:50:58Z] waiting for the local build's verdict: running since 20m
+[2026-12-03T03:00:58Z] waiting for the local build's verdict: running since 30m
+[2026-12-03T03:10:58Z] waiting for the local build's verdict: running since 40m
+[2026-12-03T03:20:58Z] waiting for the local build's verdict: running since 50m
+[2026-12-03T03:30:58Z] waiting for the local build's verdict: running since 1h
+[2026-12-03T03:40:58Z] waiting for the local build's verdict: running since 1h10m
+[2026-12-03T03:50:58Z] waiting for the local build's verdict: running since 1h20m
+[2026-12-03T04:00:58Z] waiting for the local build's verdict: running since 1h30m
+[2026-12-03T04:10:58Z] waiting for the local build's verdict: running since 1h40m
