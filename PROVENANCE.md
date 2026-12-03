@@ -23,3 +23,5 @@ and registry; release CI is #2), the GitLab Maven package repository and distrib
 and the GitLab project id and Rust interfaces crate in `proto/dependencies.yaml` (tacplus still requires
 `registry.imports.java` for a Java build, now `com.github.tacplusdev.kernel`). Source headers and image labels
 name Jody Scott and tacplus.dev; comments no longer cite SeaBeam's products.
+
+Ported through `1f41acc855ea78d73cd142716c19e4d44e50e59b`.
