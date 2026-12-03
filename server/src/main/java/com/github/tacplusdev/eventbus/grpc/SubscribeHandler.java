@@ -513,7 +513,14 @@ public class SubscribeHandler<T extends MessageLite> implements StreamObserver<E
 		return boundConsumerGroup(callerSub, requested);
 	}
 
+	/**
+	 * An unset start_from resumes a named consumer group from its committed
+	 * offset, so a subscriber that restarts picks up what was published while
+	 * it was away. With no group there is nothing to resume: it starts at
+	 * LATEST.
+	 */
 	private static SeekParams toSeekParams(Eventbus.SubscribeRequest request, String callerSub) {
+		String consumerGroup = boundConsumerGroup(callerSub, request.getConsumerGroup());
 		SeekMode mode = SeekMode.LATEST;
 		long value = 0;
 
@@ -534,7 +541,7 @@ public class SubscribeHandler<T extends MessageLite> implements StreamObserver<E
 				mode = SeekMode.EARLIEST;
 				break;
 			default:
-				mode = SeekMode.LATEST;
+				mode = consumerGroup.isEmpty() ? SeekMode.LATEST : SeekMode.RESUME;
 				break;
 		}
 
@@ -556,7 +563,7 @@ public class SubscribeHandler<T extends MessageLite> implements StreamObserver<E
 		return new SeekParams(
 				mode, value,
 				request.getSpeedMultiplier(),
-				boundConsumerGroup(callerSub, request.getConsumerGroup()),
+				consumerGroup,
 				request.getPause(),
 				bp,
 				request.getSampleInterval(),
