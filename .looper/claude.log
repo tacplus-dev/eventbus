@@ -1,0 +1,91 @@
+= init
+> Bash git status && git log --oneline -5 && git diff STATE.md | head -60 && git show --stat HEAD~0 origin/main-green 2>/dev/null | head; git branch -a | head -20
+< On branch looper/eventbus-38 Your branch is ahead of 'origin/main-green' by 3 commits.   (use "git push" to publish your local commits)  Changes not staged for commit:   (use "git add <file>..." to update what will be committed)   (use "git restore <file>..." to discard changes in working directory)...
+= thinking_tokens
+= thinking_tokens
+> Bash git fetch -q origin && git log --oneline -3 origin/main-green origin/main && grep -c '<<<<<<<\|>>>>>>>' STATE.md && cat server/src/test/java/com/github/tacplusdev/eventbus/DockerfilePinnedTest.java && grep -n FROM Dockerfile && git tag --sort=-v:refname | head -5 && git branch -r | grep release
+< 0635d8f Merge pull request #52 from tacplus-dev/looper/mr-eventbus-43 0ea70f6 STATE.md: tacplus floor 2.8, 2.8.1 pinned (#43) ee889b5 tacplus floor 2.8, pinned to 2.8.1 (#43) 2 // Copyright (c) 2026 Jody Scott // SPDX-License-Identifier: Apache-2.0 package com.github.tacplusdev.eventbus;  import org...
+= thinking_tokens
+= thinking_tokens
+> Bash git checkout --theirs STATE.md 2>/dev/null || git show origin/main:STATE.md > STATE.md; python3 -I - <<'EOF' p='STATE.md'; s=open(p).read() a="Last updated: 2026-12-02 by looper (#43)." b="the launcher stage's `alpine:3.24`. A base refresh" assert s.count(a)==1 and s.count(b)==1 s=s.replace(a,"Last ...
+<  STATE.md | 4 ++--  1 file changed, 2 insertions(+), 2 deletions(-) --- a/STATE.md +++ b/STATE.md -Overwritten to stay current (loopers and agents). Last updated: 2026-12-02 by looper (#43). +Overwritten to stay current (loopers and agents). Last updated: 2026-12-03 by looper (#38). -- **Works:** ge...
+> Bash git add server/src/test/java/com/github/tacplusdev/eventbus/DockerfilePinnedTest.java && git commit -q -m "DockerfilePinnedTest: every FROM pinned by digest (#38)  The release image must build only from bases pinned by digest (decisions/security-gates-ship-only-2026-11-23.md, point 2), so a rebuild ...
+= task_started
+= task_notification
+< 679f687 STATE.md: DockerfilePinnedTest holds every FROM to a digest (#38) f65742c DockerfilePinnedTest: every FROM pinned by digest (#38) 0635d8f Merge pull request #52 from tacplus-dev/looper/mr-eventbus-43 [2026-12-03T03:25:59Z] checkpoint of #38 (a step) pushed to looper/eventbus-38:  4 files cha...
+Main-green now has the 2.8 floor; land directly.
+> Bash nohup /usr/local/bin/repo-looper --repo eventbus --issue 38 --land > /tmp/land38.log 2>&1 & echo $!
+< 2455578
+> ToolSearch {"query":"select:Monitor","max_results":1}
+< 
+> Bash until ! kill -0 2455578 2>/dev/null; do sleep 5; done; tail -30 /tmp/land38.log
+= background_tasks_changed
+= task_started
+< Command running in background with ID: bck3dkm8u. Output is being written to: /var/lib/looper-cache/work/eventbus/homes/looper-38/tmp/claude-61028/-var-lib-looper-cache-work-eventbus-issues-38/5355e46a-598f-4de9-a800-b402922eba5d/tasks/bck3dkm8u.output. You will be notified when it completes. To che...
+Meanwhile, check release/0.2 and the release process.
+> Bash git ls-remote --heads origin 'release/*'; git log --oneline v0.2.3..origin/main | head -30; grep -n -i -A3 'releas' CONTRIBUTING.md 2>/dev/null | head -30
+< 66471c84693c70f9f843f5fee0370221408351bc	refs/heads/release/0.1 0635d8f Merge pull request #52 from tacplus-dev/looper/mr-eventbus-43 0ea70f6 STATE.md: tacplus floor 2.8, 2.8.1 pinned (#43) ee889b5 tacplus floor 2.8, pinned to 2.8.1 (#43) 504b66f PROPOSALS.md: the nightly scan's proposals (looper) 3...
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+> Bash git ls-remote --tags origin 'v0.*' | tail -4; git show origin/release/0.1:Dockerfile | grep -n FROM; git log --oneline -3 origin/release/0.1; gh pr list --repo tacplus-dev/eventbus --state all --search 'Backport of #38' ; gh pr list --repo tacplus-dev/eventbus --base release/0.1 --state all | head
+< 075b5ee8322bf7dcc123c8ae04074dce16a1da56	refs/tags/v0.2.2 eb8d9c64ce00fd21b6f4d1f68b2b7bd063b78d24	refs/tags/v0.2.2^{} 5b65e782fd965566aba8adbc5c788866515285f2	refs/tags/v0.2.3 52c5be3710ec10d8e98e2fcc5a5728b007ba311d	refs/tags/v0.2.3^{} 5:# Every FROM is pinned by digest (#31), so the image builds ...
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+> Bash git ls-tree -r --name-only origin/release/0.1 server/src/test | head; git show origin/release/0.1:server/pom.xml | grep -n -i junit | head -3
+< server/src/test/java/com/github/tacplusdev/eventbus/AdminCallerScopingTest.java server/src/test/java/com/github/tacplusdev/eventbus/AdminErrorMappingTest.java server/src/test/java/com/github/tacplusdev/eventbus/BootstrapTest.java server/src/test/java/com/github/tacplusdev/eventbus/ClaimsProvenanceTe...
+Compatible. Waiting on the land.
+> Bash until ! kill -0 2455578 2>/dev/null; do sleep 5; done; tail -30 /tmp/land38.log
+= task_started
+= background_tasks_changed
+= task_updated
+< Command did not complete within its 600s timeout and was moved to the background (ID: bptb74hu9). Output is being written to: /var/lib/looper-cache/work/eventbus/homes/looper-38/tmp/claude-61028/-var-lib-looper-cache-work-eventbus-issues-38/5355e46a-598f-4de9-a800-b402922eba5d/tasks/bptb74hu9.output...
+> Bash tail -5 /tmp/land38.log
+< [2026-12-03T03:26:10Z] the gates full (no gates.yaml) on your commits rebased onto main-green 504b66f, the last main the rolling check found green: a local build on this looper VM before the merge request opens (looper#250)
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+> Bash git rev-parse --short origin/main-green; until ! kill -0 2455578 2>/dev/null; do sleep 10; done; tail -15 /tmp/land38.log
+= task_started
+= task_updated
+= task_notification
+= background_tasks_changed
+= background_tasks_changed
+= task_updated
+< Command did not complete within its 600s timeout and was moved to the background (ID: b60rxuhsl). Output is being written to: /var/lib/looper-cache/work/eventbus/homes/looper-38/tmp/claude-61028/-var-lib-looper-cache-work-eventbus-issues-38/5355e46a-598f-4de9-a800-b402922eba5d/tasks/b60rxuhsl.output...
+> Bash kill -0 2455578 2>/dev/null && echo running; tail -8 /tmp/land38.log; cd /var/lib/looper-cache/work/eventbus/issues/38 && git rev-parse --short origin/main-green
+< running [2026-12-03T03:26:10Z] the gates full (no gates.yaml) on your commits rebased onto main-green 504b66f, the last main the rolling check found green: a local build on this looper VM before the merge request opens (looper#250) 504b66f
+= thinking_tokens
+= thinking_tokens
+> Bash until ! kill -0 2455578 2>/dev/null; do sleep 10; done; tail -15 /tmp/land38.log
+= task_started
+= background_tasks_changed
+= task_updated
+< Command did not complete within its 590s timeout and was moved to the background (ID: bi186bsof). Output is being written to: /var/lib/looper-cache/work/eventbus/homes/looper-38/tmp/claude-61028/-var-lib-looper-cache-work-eventbus-issues-38/5355e46a-598f-4de9-a800-b402922eba5d/tasks/bi186bsof.output...
+You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= success: You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= usage: {"claude-opus-5-5":{"inputTokens":30,"outputTokens":4205,"cacheReadInputTokens":584773,"cacheCreationInputTokens":34280,"webSearchRequests":0,"costUSD":0.4754146000000001,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":1066,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
+= task_updated
+= task_notification
+= background_tasks_changed
+= init
+You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= success: You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= usage: {"claude-opus-5-5":{"inputTokens":30,"outputTokens":4205,"cacheReadInputTokens":584773,"cacheCreationInputTokens":34280,"webSearchRequests":0,"costUSD":0.4754146000000001,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":1066,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
+= task_updated
+= task_notification
+= background_tasks_changed
+= init
+You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= success: You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= usage: {"claude-opus-5-5":{"inputTokens":30,"outputTokens":4205,"cacheReadInputTokens":584773,"cacheCreationInputTokens":34280,"webSearchRequests":0,"costUSD":0.4754146000000001,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":1066,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
+= task_updated
+= task_notification
+= background_tasks_changed
+= init
+You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= success: You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= usage: {"claude-opus-5-5":{"inputTokens":30,"outputTokens":4205,"cacheReadInputTokens":584773,"cacheCreationInputTokens":34280,"webSearchRequests":0,"costUSD":0.4754146000000001,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":1066,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
