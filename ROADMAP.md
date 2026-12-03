@@ -12,6 +12,7 @@ Its role is messaging between services; it is no one's database (tacplus-dev/roa
 - logback 1.5.29 LOW advisories: bump to 1.5.38 (#8)
 - Jetty 11 HIGH advisories: move to Javalin 7 / Jetty 12 (#9)
 - Add a `gates` recipe to the justfile (#10)
+- Inherited (looper#264): WatchTrace on kernel trace tokens: a trace role to watch, scope filtering, ephemeral, the id never logged; 22-char base64url trace ids (#63), the other half of tacplus-dev/tacplus#265, which is approved; its approval came with it (looper#342). The looper, 2026-12-03.
 
 ## Later
 - Base image to distroless java21-debian13 (#11), blocked by #10
