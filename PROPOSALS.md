@@ -27,6 +27,14 @@ the looper then marks it `promoted` or `declined` here with the date.
   Jetty 9.4 if one ships, else ask for a renewal. Also: pin maven-site-plugin and maven-project-info-reports-plugin
   fleet-wide in tacplus-dev/fleet-dev's `docs/java-plugins.md`, next to fleet-dev#27's default-lifecycle pins;
   every Java service on Maven 3.9.x runs the 3.12.1 default (dom4j 1.1, CRITICAL) and the siblings are unchecked.
+- **A release line resolves its `states: all` dependencies at their default branch** (2026-12-02, #53): with
+  `states: all`, tacplus resolves every service (opa among them) at `tag: latest`, so a line's build breaks
+  whenever one of them raises its tacplus floor. opa's default branch moved to 2.7 on 2026-12-01
+  (tacplus-dev/opa@65e521b) and to 2.8 a day later, and since then no 2.6.x build of release/0.1 passes
+  `generate`. That holds for the line's head and for #61, #44's backport, and held for main itself until #43
+  moved its floor to 2.8 (#52, 2026-12-03; a PROPOSALS.md-only land on main failed the same way, 2026-12-02). Pinning each dependency's
+  revision in `tacplus.lock` on a release line, or resolving it at its own release line, would keep a line
+  buildable without moving its floor. That is tacplus's resolver, so the proposal belongs in tacplus-dev/tacplus.
 - **Embedded Kafka brokers in tests on free ports, not fixed ones** (2026-11-28, #29): each broker test binds
   fixed ports (`TopicManagerListTopicsTest` 39792/39793 and LOCAL 49792, `AdminErrorMappingTest` 39892/39893, …),
   all inside Linux's ephemeral range (32768-60999), and `SubscribeTenantFilterTest` and
