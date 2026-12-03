@@ -33,7 +33,8 @@ the looper then marks it `promoted` or `declined` here with the date.
   `FleetRecordNamespaceStampTest` share 39692/39693. #29's first local build (6e7a749) failed only at
   `TopicManagerListTopicsTest.startBroker:62` with `BindException: Address already in use` on a looper VM
   that runs other builds at the same time. Picking each port from a bound `ServerSocket(0)` (or letting
-  `KafkaEmbeddedBroker` choose and report its ports) would take this flake out of the gates.
+  `KafkaEmbeddedBroker` choose and report its ports) would take this flake out of the gates. It hit again on
+  2026-12-02 (#58, 74e0797's first build): `SubscribeTenantFilterTest.startBroker:109`, LOCAL 49692 in use.
 - **Generate from a pinned fleet, not the registry's HEAD** (2026-11-22, nightly scan, #37): `tacplus.yaml`'s
   `states: all` (and `depends: kernel`) resolves every service's protos through tacplus-dev/registry when a build
   runs. tacplus.lock pins the compiler but not those inputs. On 2026-11-20 kernel#69 added `TenantRegistryEntry`,
@@ -41,7 +42,10 @@ the looper then marks it `promoted` or `declined` here with the date.
   command like `tacplus pin`, moved by a commit the looper's relock opens, as with the image) would make a fleet
   change arrive as a reviewable PR whose gates run before it lands, per
   tacplus-dev/roadmap decisions/deterministic-builds-2026-10-27.md. This is tacplus behaviour, so it would be a
-  tacplus-dev/tacplus feature that eventbus adopts.
+  tacplus-dev/tacplus feature that eventbus adopts. It recurred on 2026-12-02 (#58): opa#28 moved opa's floor
+  to tacplus 2.8, and tacplus 2.6.17 refuses to read a dependency with a higher floor, so `states: all` turned
+  main and main-green red until eventbus moved to 2.8 too. With a pinned fleet, a dependency's floor move would
+  have arrived as a relock PR failing its own gates, not as a red main.
 - **Pin the Dockerfile's base images by digest** (2026-11-15, #14): the launcher is now a pinned
   tacplus-dev/launcher release checked by sha256, but `gcr.io/distroless/java21-debian13`, `busybox` and the
   fetch stage's `alpine:3.24` are still tags that move (decision deterministic-builds-2026-10-27). Pinning them
