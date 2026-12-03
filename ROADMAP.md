@@ -12,6 +12,7 @@ Its role is messaging between services; it is no one's database (tacplus-dev/roa
 - logback 1.5.29 LOW advisories: bump to 1.5.38 (#8)
 - Jetty 11 HIGH advisories: move to Javalin 7 / Jetty 12 (#9)
 - Add a `gates` recipe to the justfile (#10)
+- Inherited (looper#264): tacplus.yaml: declare fleet-built: true (a fleet builds eventbus against its merged protos) (#64), the other half of tacplus-dev/tacplus#1038, which is approved; its approval came with it (looper#342). The looper, 2026-12-03.
 
 ## Later
 - Base image to distroless java21-debian13 (#11), blocked by #10
