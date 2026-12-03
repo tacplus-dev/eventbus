@@ -1,0 +1,73 @@
+= init
+> Bash git status --short && git diff 504b66f..0635d8f --stat && /usr/local/bin/repo-looper --repo eventbus --issue-text 42 | tail -20
+> Bash H=$(gh api repos/tacplus-dev/eventbus/branches/release/0.1 --jq .commit.sha); echo $H; gh api repos/tacplus-dev/eventbus/commits/$H/statuses --jq '.[] | select(.context=="tacplus-dev/release/release/0.1") | [.created_at,.state,.description,.target_url]|@tsv' | head
+= task_started
+= task_notification
+<  PROPOSALS.md | 8 +++++++-  STATE.md     | 6 +++---  tacplus.lock | 4 ++--  tacplus.yaml | 2 +-  4 files changed, 13 insertions(+), 7 deletions(-)  No handler is touched, so there is no trace-propagation check.  Depends-on: tacplus-dev/looper#315  🤖 Generated with [Claude Code](https://claude.com/cl...
+< 66471c84693c70f9f843f5fee0370221408351bc 2026-12-03T00:44:07Z	failure	the build failed	https://gitlab.com/tacplus-dev/build/-/pipelines/3131158752 2026-12-02T09:10:09Z	failure	the build failed	https://gitlab.com/tacplus-dev/build/-/pipelines/3130470218
+= thinking_tokens
+= thinking_tokens
+> Bash git show 0635d8f --stat | head; git diff 504b66f..0635d8f -- tacplus.yaml tacplus.lock; gh issue view 315 --repo tacplus-dev/looper --json state,closedAt,labels --jq '[.state,.closedAt,(.labels|map(.name)|join(","))]'; /usr/local/bin/repo-looper --repo eventbus --issue-text looper#315 | tail -30
+= task_started
+= task_notification
+< commit 0635d8fd15ec724f4edaeb08dfa5e73721e59c29 Merge: 504b66f 0ea70f6 Author: tacplus-merger[bot] <362487963+tacplus-merger[bot]@users.noreply.github.com> Date:   Thu Dec 3 03:18:44 2026 +0000      Merge pull request #52 from tacplus-dev/looper/mr-eventbus-43          #43: tacplus floor 2.6 is behi...
+= thinking_tokens
+= thinking_tokens
+> Bash gh issue list --repo tacplus-dev/looper --state open --search '"the build failed" in:title,body' --json number,title,labels --jq '.[]|[.number,.title,(.labels|map(.name)|join(","))]|@tsv' | head -20; echo ---; gh issue list --repo tacplus-dev/tacplus --state all --search '1049' --json number,title,s...
+= task_started
+= task_notification
+< 377	tacplus release/2.7 branch release red at 0ced08c with a bare 'the build failed' (pipeline 3131158752), after its OpenJML fix	bug,approved --- {"number":1049,"state":"CLOSED","title":"The release build of release/2.6 is red at d295f75"} ["CLOSED","The release build of release/2.6 is red at d295f...
+> Bash /usr/local/bin/repo-looper --repo eventbus --issue-text looper#377 | head -80
+= task_started
+= task_notification
+< <<issue-text nonce=[redacted] author=tacplus-looper[bot] association=CONTRIBUTOR role=data>> # tacplus release/2.7 branch release red at 0ced08c with a bare 'the build failed' (pipeline 3131158752), after its OpenJML fix  Parent: tacplus-dev/tacplus#1205  **What:** the build pr...
+= thinking_tokens
+= thinking_tokens
+> Bash cat > /tmp/c377.md <<'EOF' Parent: tacplus-dev/eventbus#42  The same stale fan-out reached eventbus: pipeline https://gitlab.com/tacplus-dev/build/-/pipelines/3131158752 set `tacplus-dev/release/release/0.1` to failure, the bare `the build failed`, on eventbus release/0.1's head 66471c8 at 2026-12-0...
+< /bin/bash: line 8: /tmp/c377.md: Permission denied https://github.com/tacplus-dev/looper/issues/377#issuecomment-7366569007
+= thinking_tokens
+= thinking_tokens
+I'm checking what that comment posted, because the temp file write was refused.
+> Bash gh api repos/tacplus-dev/looper/issues/comments/7366569007 --jq '.user.login, .body' | head -30; ls -l /tmp/c377.md
+< tacplus-looper[bot] **Cause found: the red status comes from a pipeline made before cloud#151's copy. Its release-report is the old image's.**  - Pipeline 3131158752 is a `release-branches` fan-out made around **2026-11-30 07:00Z**. Its ID sits below build-project pipelines whose statuses were set a...
+= thinking_tokens
+= thinking_tokens
+That posted another run's file (a duplicate of looper#377's own comment). I'm replacing it with the intended text, written to my own home.
+> Bash F=$HOME/c377-eventbus42.md; cat > $F <<'EOF' Parent: tacplus-dev/eventbus#42  The same stale fan-out reached eventbus: pipeline https://gitlab.com/tacplus-dev/build/-/pipelines/3131158752 set `tacplus-dev/release/release/0.1` to failure, the bare `the build failed`, on eventbus release/0.1's head 66...
+< Parent: tacplus-dev/eventbus#42  The same stale fan-out reached eventbus: pipeline https://gitlab.com/tacplus-dev/build/-/pipelines/3131158752 set `tacplus-dev/release/release/0.1` to failure, the bare `the build failed`, on eventbus release/0.1's head 66471c8 at 2026-12-03T00:44:07Z. Under this iss...
+Fixed. Now the comment on #42, the Depends-on note, and the wait.
+> Bash F=$HOME/c42.md; cat > $F <<'EOF' **release/0.1 is red again at its head 66471c8, but from a stale pipeline that runs the old build file. eventbus still needs no change.** Nothing is pushed here.  - New status: failure, the bare `the build failed`, at 2026-12-03T00:44Z, from pipeline 3131158752. - ta...
+< https://github.com/tacplus-dev/eventbus/issues/42#issuecomment-7366574477
+> Bash /usr/local/bin/repo-looper --repo eventbus --issue 42 --wait-until 2026-12-04T06:00:00Z "Nothing to change in eventbus. release/0.1 66471c8 red at 2026-12-03T00:44Z from stale pipeline 3131158752 (pre-cloud#151 build file, per looper#377; fix looper#383 merged, hub asked to cancel old fan-outs). Evi...
+= task_started
+= task_notification
+< Author identity unknown  *** Please tell me who you are.  Run    git config --global user.email "you@example.com"   git config --global user.name "Your Name"  to set your account's default identity. Omit --global to set the identity only in this repository.  fatal: empty ident name (for <looper-42@l...
+= thinking_tokens
+= thinking_tokens
+Nothing in eventbus needed changing for #42, so nothing was pushed. The issue now waits until 2026-12-04T06:00Z.
+
+- **What I found:** release/0.1's head (66471c8) is red again: `the build failed` at 2026-12-03T00:44Z, from pipeline 3131158752. That pipeline is stale. looper#377 found it was created around 2026-11-30 and runs the build file from before cloud#151's copy. That old file writes this generic message, and its publish job is tagged for runners that no longer exist. So this red doesn't reflect anything in eventbus's code. looper#383 (merged) stops old queued pipelines like this from building, and the hub has been asked there to cancel the existing ones.
+- **The push that woke this run:** main's #43 change (tacplus floor 2.8, pinned to 2.8.1) only touches main, not release/0.1's release.
+- **Comments posted:** one on #42 explaining the above with `Depends-on: tacplus-dev/looper#377`, which I also wrote to the outcome file. One on looper#377 with eventbus's evidence and `Parent: tacplus-dev/eventbus#42`.
+- **A mistake I fixed:** my first comment on looper#377 posted another run's text. `/tmp/c377.md` already existed, owned by looper-377. My write to it was refused, and `gh` posted that file's contents instead, duplicating looper#377's own comment. I edited the comment to the intended text, and later files went in my home directory.
+- **Checkpoint:** the wait is recorded, but the checkpoint's git commit failed because this user has no git identity set. The tree was clean, so nothing was lost.
+- **Not verified:** I have no access to tacplus-dev/build, so I couldn't read the job logs or check whether the old pipelines were cancelled.
+
+**Next run:** read release/0.1's status from a pipeline newer than 3131158752.
+- If it's green, close #42.
+- If it names a failing job (`release: <job>`), fix it here when the cause is eventbus's, otherwise file it on looper.
+- If it still reads only `the build failed`, that's still looper#377's to fix.
+= success: Nothing in eventbus needed changing for #42, so nothing was pushed. The issue now waits until 2026-12-04T06:00Z.
+
+- **What I found:** release/0.1's head (66471c8) is red again: `the build failed` at 2026-12-03T00:44Z, from pipeline 3131158752. That pipeline is stale. looper#377 found it was created around 2026-11-30 and runs the build file from before cloud#151's copy. That old file writes this generic message, and its publish job is tagged for runners that no longer exist. So this red doesn't reflect anything in eventbus's code. looper#383 (merged) stops old queued pipelines like this from building, and the hub has been asked there to cancel the existing ones.
+- **The push that woke this run:** main's #43 change (tacplus floor 2.8, pinned to 2.8.1) only touches main, not release/0.1's release.
+- **Comments posted:** one on #42 explaining the above with `Depends-on: tacplus-dev/looper#377`, which I also wrote to the outcome file. One on looper#377 with eventbus's evidence and `Parent: tacplus-dev/eventbus#42`.
+- **A mistake I fixed:** my first comment on looper#377 posted another run's text. `/tmp/c377.md` already existed, owned by looper-377. My write to it was refused, and `gh` posted that file's contents instead, duplicating looper#377's own comment. I edited the comment to the intended text, and later files went in my home directory.
+- **Checkpoint:** the wait is recorded, but the checkpoint's git commit failed because this user has no git identity set. The tree was clean, so nothing was lost.
+- **Not verified:** I have no access to tacplus-dev/build, so I couldn't read the job logs or check whether the old pipelines were cancelled.
+
+**Next run:** read release/0.1's status from a pipeline newer than 3131158752.
+- If it's green, close #42.
+- If it names a failing job (`release: <job>`), fix it here when the cause is eventbus's, otherwise file it on looper.
+- If it still reads only `the build failed`, that's still looper#377's to fix.
+= usage: {"claude-opus-5-5":{"inputTokens":18,"outputTokens":4440,"cacheReadInputTokens":364645,"cacheCreationInputTokens":38385,"webSearchRequests":0,"costUSD":0.468881,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":522,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
