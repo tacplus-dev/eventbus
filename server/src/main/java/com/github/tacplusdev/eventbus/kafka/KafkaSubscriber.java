@@ -340,9 +340,12 @@ public class KafkaSubscriber {
 
     /**
      * Seek mode for subscription start position.
+     *
+     * RESUME seeks each partition to the consumer group's committed offset, or
+     * to the beginning where the group has committed nothing on it.
      */
     public enum SeekMode {
-        OFFSET, TIMESTAMP, LATEST, EARLIEST
+        OFFSET, TIMESTAMP, LATEST, EARLIEST, RESUME
     }
 
     /**
@@ -924,6 +927,25 @@ public class KafkaSubscriber {
                 break;
             case EARLIEST:
                 consumer.seekToBeginning(partitions);
+                break;
+            case RESUME:
+                // Explicit rather than left to the position the consumer already
+                // has: createSession's initial poll may have fetched past the
+                // committed offset, and a resubscribe comes back to it from
+                // wherever the session has read to.
+                Map<TopicPartition, OffsetAndMetadata> committed = consumer.committed(partitions);
+                List<TopicPartition> uncommitted = new ArrayList<>();
+                for (TopicPartition tp : partitions) {
+                    OffsetAndMetadata om = committed.get(tp);
+                    if (om != null) {
+                        consumer.seek(tp, om.offset());
+                    } else {
+                        uncommitted.add(tp);
+                    }
+                }
+                if (!uncommitted.isEmpty()) {
+                    consumer.seekToBeginning(uncommitted);
+                }
                 break;
         }
     }
