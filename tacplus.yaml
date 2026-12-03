@@ -22,3 +22,9 @@ header: |
 # annotates, records on its buses) get typed Publish/Subscribe RPCs here, so it
 # generates from every service's state, not only its own and kernel's.
 states: all
+# A fleet builds eventbus against its merged protos and never runs its released
+# image: its generation reads every service's config and state (states: all
+# above), so a released image carries only the topics of the services it was
+# released with, not the fleet's (tacplus-dev/tacplus#1038; docs/USER.md,
+# "Which services a fleet builds"). The registry carries the same flag.
+fleet-built: true
