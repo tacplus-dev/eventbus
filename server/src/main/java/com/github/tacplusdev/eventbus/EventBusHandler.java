@@ -227,6 +227,9 @@ public class EventBusHandler implements Handler {
 		// Subscribe to the trace topic to dispatch events to WatchTrace streams
 		if (subscriber != null) {
 			String traceTopic = TopicRegistry.TOPIC_TRACE_EVENT_BUS_TRACE_EVENTS;
+			// A trace is never recorded (#63): its topic only fans events out to
+			// the nodes' WatchTrace streams, and LATEST below replays none of them.
+			topicManager.markEphemeral(traceTopic);
 			KafkaSubscriber.SeekParams seekParams = new KafkaSubscriber.SeekParams(
 					KafkaSubscriber.SeekMode.LATEST, 0, 0, "eventbus-trace-dispatch",
 					false, KafkaSubscriber.BackpressurePolicy.BUFFER, 1, List.of());
