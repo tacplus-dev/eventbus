@@ -1,0 +1,42 @@
+= init
+= thinking_tokens
+= thinking_tokens
+> Bash git log --oneline -3 && git diff --stat && cat tacplus.yaml && git diff 504b66f..0635d8f --stat && /usr/local/bin/repo-looper --repo eventbus --issue-text 3 | tail -20
+= task_started
+= task_notification
+< 0635d8f Merge pull request #52 from tacplus-dev/looper/mr-eventbus-43 0ea70f6 STATE.md: tacplus floor 2.8, 2.8.1 pinned (#43) ee889b5 tacplus floor 2.8, pinned to 2.8.1 (#43)  PROPOSALS.md                                       |  8 ++++++++  PROVENANCE.md                                      |  2 ++...
+The floor moved to 2.8. Let me review the uncommitted work.
+> Bash git diff && cat server/src/test/java/com/github/tacplusdev/eventbus/grpc/ResumeCommittedOffsetTest.java && cat STATE.md
+< diff --git a/PROPOSALS.md b/PROPOSALS.md index e7ae439..9f5a824 100644 --- a/PROPOSALS.md +++ b/PROPOSALS.md @@ -4,6 +4,14 @@ Written by loopers. Each proposal: what, why, links. Jody promotes accepted ones  the looper then marks it `promoted` or `declined` here with the date.    ## Open +- **Commit...
+= thinking_tokens
+= thinking_tokens
+> Bash git add server/src/test && git commit -q -m "ResumeCommittedOffsetTest: a named group resumes from its committed offset (#3)  Ports the test of SeaBeam 1f41acc8: a named group's subscriber that restarts with start_from unset must receive what was published while it was away, and an unset start_from ...
+= task_started
+= task_notification
+< 36ff439 PROVENANCE.md: ported through 1f41acc8; PROPOSALS.md: the port's follow-ups (#3) 5b396db Subscribe without start_from resumes a named group from its committed offset (#3) f83c619 ResumeCommittedOffsetTest: a named group resumes from its committed offset (#3) 0635d8f Merge pull request #52 fr...
+= thinking_tokens
+= thinking_tokens
+> Bash nohup /usr/local/bin/repo-looper --repo eventbus --issue 3 --build > /tmp/looper3-build.log 2>&1 & echo $!
+< 2422317
+Meanwhile, the trace check:
+> Bash /usr/local/bin/looper-trace check 2>&1 | tail -5
+< looper-trace: /var/lib/looper-cache/work/eventbus/issues/3 not checked: 45 Java files: read their handlers yourself verdict: pass (0 handlers, 0 findings)
+> Bash timeout 590 bash -c 'while kill -0 2422317 2>/dev/null; do sleep 20; done'; tail -15 /tmp/looper3-build.log
+= task_started
+= task_notification
+< [2026-12-03T03:26:01Z] checkpoint of #3 (a build) pushed to looper/eventbus-3:  7 files changed, 638 insertions(+), 3 deletions(-) [2026-12-03T03:26:01Z] build requested: eventbus 36ff439, the gates full (no gates.yaml) the local build of eventbus 36ff439, the gates full on base 0635d8f, in the buil...
+> Bash timeout 590 bash -c 'while kill -0 2422317 2>/dev/null; do sleep 20; done'; tail -5 /tmp/looper3-build.log
+= task_started
+= task_notification
+< [2026-12-03T03:26:01Z] checkpoint of #3 (a build) pushed to looper/eventbus-3:  7 files changed, 638 insertions(+), 3 deletions(-) [2026-12-03T03:26:01Z] build requested: eventbus 36ff439, the gates full (no gates.yaml) the local build of eventbus 36ff439, the gates full on base 0635d8f, in the buil...
+> Bash timeout 590 bash -c 'while kill -0 2422317 2>/dev/null; do sleep 20; done'; tail -5 /tmp/looper3-build.log
+= task_started
+= task_notification
+< [2026-12-03T03:26:01Z] build requested: eventbus 36ff439, the gates full (no gates.yaml) the local build of eventbus 36ff439, the gates full on base 0635d8f, in the build image it pins, on this looper VM: its full log is /var/lib/looper-cache/work/eventbus/runs/20261203T032459Z-issue-3/builds/202612...
+> Bash timeout 590 bash -c 'while kill -0 2422317 2>/dev/null; do sleep 20; done'; tail -4 /tmp/looper3-build.log
+= task_started
+= task_notification
+< it is waiting for a build slot: all 2 of this looper VM's (LOOPER_VM_BUILDS) are taken: fleet-seatrials#129 3f60617, looper#382 400eb87 [2026-12-03T03:36:02Z] waiting for the local build's verdict: running since 10m [2026-12-03T03:46:02Z] waiting for the local build's verdict: running since 20m [202...
+You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= success: You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= usage: {"claude-opus-5-5":{"inputTokens":18,"outputTokens":2219,"cacheReadInputTokens":341330,"cacheCreationInputTokens":32837,"webSearchRequests":0,"costUSD":0.3754140000000001,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":208,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
