@@ -1,0 +1,53 @@
+= init
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/53; git status --short; git log --oneline -3; git diff --stat; git diff origin/main --stat; /usr/local/bin/repo-looper --repo eventbus --issue-text 53 | tail -5; gh pr list --repo tacplus-dev/eventbus --state all --limit 10 --json number,title,state,base...
+= task_started
+= task_notification
+<  M PROPOSALS.md 0635d8f Merge pull request #52 from tacplus-dev/looper/mr-eventbus-43 0ea70f6 STATE.md: tacplus floor 2.8, 2.8.1 pinned (#43) ee889b5 tacplus floor 2.8, pinned to 2.8.1 (#43)  PROPOSALS.md | 8 ++++++++  1 file changed, 8 insertions(+)  PROPOSALS.md | 8 ++++++++  1 file changed, 8 ins...
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/53; git diff; git fetch -q origin; git log --oneline origin/main-green -1 2>/dev/null; git log --oneline origin/release/0.1 -3
+< diff --git a/PROPOSALS.md b/PROPOSALS.md index e7ae439..32e7cde 100644 --- a/PROPOSALS.md +++ b/PROPOSALS.md @@ -27,6 +27,14 @@ the looper then marks it `promoted` or `declined` here with the date.    Jetty 9.4 if one ships, else ask for a renewal. Also: pin maven-site-plugin and maven-project-info-...
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/53; gh run list --repo tacplus-dev/eventbus --limit 8 --json databaseId,headSha,status,conclusion,workflowName,url,createdAt; gh api repos/tacplus-dev/eventbus/commits/0635d8f/status --jq '.state, (.statuses[]|[.context,.state]|@tsv)'
+< [{"conclusion":"success","createdAt":"2026-12-03T03:18:48Z","databaseId":47026669427,"headSha":"0635d8fd15ec724f4edaeb08dfa5e73721e59c29","status":"completed","url":"https://github.com/tacplus-dev/eventbus/actions/runs/47026669427","workflowName":"planning-files"},{"conclusion":"success","createdAt"...
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+> Bash /usr/local/bin/repo-looper --help 2>&1 | grep -i -B2 -A4 'green' | head -40
+< that order onto a candidate from main (refs/looper/staging), builds the candidate once on the gate set the batch's combined diff calls for (looper#48), fast-forwards main to it on green and deletes the branches; on red it builds each land on its own, all at once (looper#205), sends each red one back...
+> Bash /usr/local/bin/repo-looper --help 2>&1 | grep -n -i 'main-green\|rolling' | head -20
+< 57:rolling check checks main (looper#249). Nothing queues with a manager any
+> Bash /usr/local/bin/repo-looper --help 2>&1 | sed -n 45,75p
+<   repo-looper --repo NAME --issue N --wait-on URL [MSG]   the report waits on another run (a pipeline,                                       a workflow run, a job): checkpoints "waiting on URL" and ends; the                                       issue is worked again once that run has finished (loop...
+= thinking_tokens
+= thinking_tokens
+I'm committing the pending PROPOSALS.md entry (main's floor moved to 2.8 via #52), then building to see if main is green now.
+> Bash cd /var/lib/looper-cache/work/eventbus/issues/53; python3 - <<'EOF' p='PROPOSALS.md'; s=open(p).read() old="""  `generate`. That holds for the line's head and for #61, #44's backport, and for main itself until #43 moves   its floor (a PROPOSALS.md-only land on main failed the same way, 2026-12-02). ...
+< 782a9f4 PROPOSALS.md: pin a release line's states: all dependencies (#53) 0635d8f Merge pull request #52 from tacplus-dev/looper/mr-eventbus-43 2475397
+> Monitor until ! kill -0 2475397 2>/dev/null; do sleep 30; done; tail -15 /tmp/b53.log
+< <tool_use_error>InputValidationError: Monitor failed due to the following issue: The required parameter `description` is missing  This tool's schema was not sent to the API — it was not in the discovered-tool set derived from message history. Without the schema in your prompt, typed parameters (arra...
+> Bash for i in $(seq 1 19); do kill -0 2475397 2>/dev/null || break; sleep 30; done; tail -8 /tmp/b53.log
+= task_started
+= task_notification
+< [2026-12-03T03:26:17Z] checkpoint of #53 (a build) pushed to looper/eventbus-53:  3 files changed, 347 insertions(+) [2026-12-03T03:26:17Z] build requested: eventbus 782a9f4, the gates full (no gates.yaml) the local build of eventbus 782a9f4, the gates full on base 0635d8f, in the build image it pin...
+> Bash for i in $(seq 1 19); do kill -0 2475397 2>/dev/null || break; sleep 30; done; tail -4 /tmp/b53.log; kill -0 2475397 2>/dev/null && echo RUNNING
+= task_started
+= task_notification
+< [2026-12-03T03:26:17Z] build requested: eventbus 782a9f4, the gates full (no gates.yaml) the local build of eventbus 782a9f4, the gates full on base 0635d8f, in the build image it pins, on this looper VM: its full log is /var/lib/looper-cache/work/eventbus/runs/20261203T032459Z-issue-53/builds/20261...
+> Bash for i in $(seq 1 19); do kill -0 2475397 2>/dev/null || break; sleep 30; done; tail -4 /tmp/b53.log; kill -0 2475397 2>/dev/null && echo RUNNING; tail -3 /var/lib/looper-cache/work/eventbus/runs/20261203T032459Z-issue-53/builds/20261203T032617Z-606521334.log
+= task_started
+= task_notification
+< the local build of eventbus 782a9f4, the gates full on base 0635d8f, in the build image it pins, on this looper VM: its full log is /var/lib/looper-cache/work/eventbus/runs/20261203T032459Z-issue-53/builds/20261203T032617Z-606521334.log it is waiting for a build slot: all 2 of this looper VM's (LOOP...
+> Bash for i in $(seq 1 19); do kill -0 2475397 2>/dev/null || break; sleep 30; done; tail -3 /tmp/b53.log; kill -0 2475397 2>/dev/null && echo RUNNING; tail -3 /var/lib/looper-cache/work/eventbus/runs/20261203T032459Z-issue-53/builds/20261203T032617Z-606521334.log; cd /var/lib/looper-cache/work/eventbus/i...
+= task_started
+= task_notification
+< [2026-12-03T03:36:18Z] waiting for the local build's verdict: running since 10m [2026-12-03T03:46:18Z] waiting for the local build's verdict: running since 20m [2026-12-03T03:56:18Z] waiting for the local build's verdict: running since 30m RUNNING still waiting for a build slot: 2120s so far still w...
+You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= success: You've hit your weekly limit · resets Dec 6, 3am (UTC)
+= usage: {"claude-opus-5-5":{"inputTokens":24,"outputTokens":3257,"cacheReadInputTokens":405502,"cacheCreationInputTokens":26966,"webSearchRequests":0,"costUSD":0.3620644,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":1103,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
