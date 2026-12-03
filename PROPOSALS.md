@@ -4,6 +4,14 @@ Written by loopers. Each proposal: what, why, links. Jody promotes accepted ones
 the looper then marks it `promoted` or `declined` here with the date.
 
 ## Open
+- **Commit only the delivered records of a poll batch** (2026-12-01, #3, #54): with #3 a named group resumes
+  from its committed offset, but a batch left early (close, resubscribe) is still committed whole by the
+  no-argument `commitSync()`, so its undelivered records are skipped on resume. Filed as bug #54.
+- **Resubscribes keep the session's consumer group** (2026-12-01, #3): `consumer_group` is read from the first
+  SubscribeRequest only, but `toSeekParams` takes it from each request, so a resubscribe with `start_from` unset
+  that omits the group goes to LATEST rather than back to the group's committed offset. Holding the session's
+  bound group in SubscribeHandler and using it for every request would fix this. It is a small change in
+  behaviour, so it should be documented on `start_from` in the proto.
 - **llmproxy's and deploymentproxy's release-tags.sh hold a line back once its minor reaches 10** (2026-11-13, #2):
   they take the line's highest patch from `git tag -l "v$line.*"`, a glob that also matches `v0.10.x` for line
   `0.1`, and `sort -t. -k3,3n` then picks `v0.10.x`'s patch, so `0.1` never moves again. eventbus's
