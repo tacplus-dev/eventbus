@@ -48,9 +48,15 @@ the looper then marks it `promoted` or `declined` here with the date.
   `@sha256:` makes the image reproducible; a bump then is a reviewed change, like `tacplus.lock`. Kernel's and
   stratum's Dockerfiles are the same, and they still copy the launcher from the build context. The release image's
   base is now #38 (and #31); the fetch stage's `alpine:3.24` should go with it.
+- **Floor moves need the generator's security fix in the pin** (2026-12-02, #43): #43 first landed floor 2.7 on
+  2.7.2 (#52), whose generated Java chassis failed the security gate with 25 HIGH `USO_UNSAFE_OBJECT_SYNCHRONIZATION`
+  (tacplus-dev/tacplus#1072, fixed in v2.8.1 and v2.7.4). #43 now moves the floor to 2.8, the newest line, on 2.8.1.
+  kernel moves with eventbus (`depends`, tacplus-dev/kernel#85) and should pin 2.8.1 or later for the same reason.
+- **Gates flake: TopicManagerListTopicsTest's setup races the broker's metadata** (2026-12-01, #43): filed as #51;
+  it failed one of #43's full-gates builds and passed on the rebuild.
 - **ROADMAP "Now": the floor in force** (2026-11-07, #27): Jody asked on #27 that "Now" name the floor in force,
   but a looper's commit that touches ROADMAP.md is refused. For an agent at Jody's request, "Unreleased; tacplus
-  floor 2.4." becomes "Released v0.1.1; tacplus floor 2.6 (2.6.1 pinned in tacplus.lock)." Kernel's is the same
+  floor 2.4." becomes "Released v0.1.1; tacplus floor 2.6 (2.6.1 pinned in tacplus.lock)." (Now 2.8, 2.8.1 pinned, #43.) Kernel's is the same
   (tacplus-dev/kernel#46).
 - **Drop the plexus-archiver overrides** (2026-11-04, #23): `pom.xml`'s `<pluginManagement>` overrides
   plexus-archiver to 4.15.0 under maven-jar-plugin 3.5.0 (asks for 4.10.4) and maven-plugin-plugin 3.15.1
