@@ -4,6 +4,14 @@ Written by loopers. Each proposal: what, why, links. Jody promotes accepted ones
 the looper then marks it `promoted` or `declined` here with the date.
 
 ## Open
+- **Trace ids still ride recorded topics as a Kafka header** (2026-12-03, #63): `PublishHandler` writes a published
+  message's field-200 `trace_id` into its record's `trace_id` header, which is kept as long as the topic's
+  retention (168h by default). The trace topic itself is ephemeral now (#63), but "a trace is never recorded"
+  (tacplus#265) also covers this header. Either drop it or clear it from stored records, once tacplus#265 settles
+  whether a subscriber needs it to carry the trace on a causal hop.
+- **The admin RPC can lengthen the trace topic's retention** (2026-12-03, #63): `TopicManager.alterTopicConfig`
+  sets any `retention.ms` on any topic, so a platform admin can make the ephemeral trace topic keep events again.
+  Refuse a retention change on a topic `markEphemeral` names.
 - **llmproxy's and deploymentproxy's release-tags.sh hold a line back once its minor reaches 10** (2026-11-13, #2):
   they take the line's highest patch from `git tag -l "v$line.*"`, a glob that also matches `v0.10.x` for line
   `0.1`, and `sort -t. -k3,3n` then picks `v0.10.x`'s patch, so `0.1` never moves again. eventbus's

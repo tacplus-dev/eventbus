@@ -29,6 +29,7 @@ public class TopicManager implements AutoCloseable {
     private final int defaultReplicationFactor;
     private final long defaultRetentionMs;
     private final Set<String> knownTopics = new HashSet<>();
+    private final Set<String> ephemeralTopics = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public TopicManager(String bootstrapServers, int defaultPartitions,
                         int defaultReplicationFactor, int defaultRetentionHours) {
@@ -61,6 +62,10 @@ public class TopicManager implements AutoCloseable {
         if (knownTopics.contains(topic)) return;
 
         try {
+            if (ephemeralTopics.contains(topic)) {
+                ensureEphemeralTopic(topic);
+                return;
+            }
             Set<String> existing = admin.listTopics().names().get();
             if (existing.contains(topic)) {
                 knownTopics.add(topic);
@@ -87,6 +92,54 @@ public class TopicManager implements AutoCloseable {
                 throw new RuntimeException("Failed to create topic " + topic, e);
             }
         }
+    }
+
+    /**
+     * Retention and segment roll of an ephemeral topic: a minute, the shortest
+     * that still lets every node's consumer read an event before it goes.
+     * Kafka deletes only closed segments, at its next retention check.
+     */
+    public static final long EPHEMERAL_RETENTION_MS = 60_000L;
+
+    /**
+     * Marks a topic ephemeral: its events are fanned out and never kept (the
+     * trace topic, #63). {@link #ensureTopicExists} then creates it with
+     * {@link #EPHEMERAL_RETENTION_MS} in place of the default retention, and
+     * brings one that exists already (created by an older eventbus, or by a
+     * consumer's metadata request with the broker's defaults) down to it.
+     * Contacts no broker, so it may be called before the broker is up.
+     */
+    public void markEphemeral(String topic) {
+        ephemeralTopics.add(topic);
+    }
+
+    private void ensureEphemeralTopic(String topic) throws InterruptedException, ExecutionException {
+        Map<String, String> config = Map.of(
+                "retention.ms", String.valueOf(EPHEMERAL_RETENTION_MS),
+                "segment.ms", String.valueOf(EPHEMERAL_RETENTION_MS),
+                "cleanup.policy", "delete",
+                "compression.type", "lz4"
+        );
+        if (!admin.listTopics().names().get().contains(topic)) {
+            NewTopic newTopic = new NewTopic(topic, defaultPartitions, (short) defaultReplicationFactor)
+                    .configs(config);
+            try {
+                admin.createTopics(Collections.singleton(newTopic)).all().get();
+                knownTopics.add(topic);
+                logger.info("Created ephemeral topic: {} (partitions={}, replication={}, retention={}ms)",
+                        topic, defaultPartitions, defaultReplicationFactor, EPHEMERAL_RETENTION_MS);
+                return;
+            } catch (ExecutionException e) {
+                if (!(e.getCause() instanceof org.apache.kafka.common.errors.TopicExistsException)) throw e;
+            }
+        }
+        ConfigResource resource = new ConfigResource(ConfigResource.Type.TOPIC, topic);
+        List<AlterConfigOp> ops = config.entrySet().stream()
+                .map(c -> new AlterConfigOp(new ConfigEntry(c.getKey(), c.getValue()), AlterConfigOp.OpType.SET))
+                .toList();
+        admin.incrementalAlterConfigs(Map.of(resource, ops)).all().get();
+        knownTopics.add(topic);
+        logger.info("Ephemeral topic {}: retention {}ms", topic, EPHEMERAL_RETENTION_MS);
     }
 
     /**
