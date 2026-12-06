@@ -50,8 +50,11 @@ tenant, the platform trace role across tenants.
 - eventbus verifies the token against the kernel's JWKS (the generated `TraceTokens.verify`); a token that
   does not verify is refused with `UNAUTHENTICATED` naming the failed check.
 - The kernel decides the role and audits every watch, allowed or refused (`kernel.Mint/AuthorizeTraceWatch`);
-  eventbus keeps no role policy. **Until that rpc reaches the registry's kernel contract, every watch is
-  refused with `UNAVAILABLE`.**
+  eventbus keeps no role policy. eventbus calls it as itself through the generated kernel client
+  (`KernelTraceWatchAuthorizer`), with the token, the caller's verified `sub` and `tid`, and the watch
+  request's `trace_id`. The kernel's `UNAUTHENTICATED` and `PERMISSION_DENIED` reach the caller as they are;
+  without the kernel's answer (unreachable, no answer in 10 s, any other code) the watch is refused with
+  `UNAVAILABLE`.
 - The stream's first event carries only the trace id; then each hop's `trace.TraceEvent`, until the caller
   closes the stream or the token's `exp` (no renewal). A tenant-scoped watch sees a hop in another tenant,
   or in none, only as one `TRACE_EVENT_KIND_CROSSED_CONTEXT` event (the trace id, the kind and the time).

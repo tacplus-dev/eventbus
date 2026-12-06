@@ -10,11 +10,6 @@ the looper then marks it `promoted` or `declined` here with the date.
   `roadmap:decisions/trace-propagation-2026-11-03.md` says field 200 is cleared whenever a type is stored. The
   header is redundant (a subscriber reads field 200); drop it, and clear field 200 before the record is written
   once tacplus says whether the generated publish path or eventbus does it.
-- **Wire WatchTrace to kernel.Mint/AuthorizeTraceWatch** (2026-12-06, #63): once kernel#113's contract is in
-  the registry, eventbus's generated `GrpcClients.services().mint()` has the rpc; replace
-  `WatchTraceHandler.KERNEL_NOT_AVAILABLE` in `EventBusHandler` with a call that sends
-  `{trace_token, watcher, watcher_tid, trace_id}` (field 200: the WatchTraceRequest's) and maps the response to
-  `WatchGrant`. Until then every watch is refused with `UNAVAILABLE`.
 - **tacplus: let a Java handler read the Authorizer's JWKS** (2026-12-06, #63): `Authorizer.getJwkCache()` is
   public but returns the package-private `JwkCache`, so `TraceTokens.verify(raw, keyFor, now)` has no `keyFor`
   from handler code; eventbus runs a second JWK view watch (`TraceTokenKeys`). A public `Authorizer.jwk(kid)`
