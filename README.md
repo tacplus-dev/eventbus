@@ -41,7 +41,22 @@ EventBus topics.
 
 | RPC | Description |
 |-----|-------------|
-| `WatchTrace` | Server-streaming — watch trace events by trace_id |
+| `SubscribeTrace` (WatchTrace) | Server-streaming: watch one trace's events, given its trace token (#63) |
+
+Watching a trace (tacplus-dev/tacplus#265) needs the trace token the kernel issued (kernel#113) and an
+authenticated caller holding a trace role that covers the token's scope: the tenant trace role within one
+tenant, the platform trace role across tenants.
+
+- eventbus verifies the token against the kernel's JWKS (the generated `TraceTokens.verify`); a token that
+  does not verify is refused with `UNAUTHENTICATED` naming the failed check.
+- The kernel decides the role and audits every watch, allowed or refused (`kernel.Mint/AuthorizeTraceWatch`);
+  eventbus keeps no role policy. **Until that rpc reaches the registry's kernel contract, every watch is
+  refused with `UNAVAILABLE`.**
+- The stream's first event carries only the trace id; then each hop's `trace.TraceEvent`, until the caller
+  closes the stream or the token's `exp` (no renewal). A tenant-scoped watch sees a hop in another tenant,
+  or in none, only as one `TRACE_EVENT_KIND_CROSSED_CONTEXT` event (the trace id, the kind and the time).
+- The trace topic is ephemeral (a minute's retention and segment roll): it only fans events out to the
+  nodes' watches. Neither a trace token nor a trace id is ever logged.
 
 ## Configuration
 

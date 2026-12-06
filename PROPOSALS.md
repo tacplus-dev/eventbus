@@ -4,14 +4,29 @@ Written by loopers. Each proposal: what, why, links. Jody promotes accepted ones
 the looper then marks it `promoted` or `declined` here with the date.
 
 ## Open
-- **Trace ids still ride recorded topics as a Kafka header** (2026-12-03, #63): `PublishHandler` writes a published
-  message's field-200 `trace_id` into its record's `trace_id` header, which is kept as long as the topic's
-  retention (168h by default). The trace topic itself is ephemeral now (#63), but "a trace is never recorded"
-  (tacplus#265) also covers this header. Either drop it or clear it from stored records, once tacplus#265 settles
-  whether a subscriber needs it to carry the trace on a causal hop.
-- **The admin RPC can lengthen the trace topic's retention** (2026-12-03, #63): `TopicManager.alterTopicConfig`
-  sets any `retention.ms` on any topic, so a platform admin can make the ephemeral trace topic keep events again.
-  Refuse a retention change on a topic `markEphemeral` names.
+- **Trace ids still ride recorded topics** (2026-12-03, #63; updated 2026-12-06): `PublishHandler` writes a
+  published message's field-200 `trace_id` into its record's `trace_id` header, and the record body keeps field
+  200 too, both for the topic's retention (168h by default). The trace topic itself is ephemeral (#63), but
+  `roadmap:decisions/trace-propagation-2026-11-03.md` says field 200 is cleared whenever a type is stored. The
+  header is redundant (a subscriber reads field 200); drop it, and clear field 200 before the record is written
+  once tacplus says whether the generated publish path or eventbus does it.
+- **Wire WatchTrace to kernel.Mint/AuthorizeTraceWatch** (2026-12-06, #63): once kernel#113's contract is in
+  the registry, eventbus's generated `GrpcClients.services().mint()` has the rpc; replace
+  `WatchTraceHandler.KERNEL_NOT_AVAILABLE` in `EventBusHandler` with a call that sends
+  `{trace_token, watcher, watcher_tid, trace_id}` (field 200: the WatchTraceRequest's) and maps the response to
+  `WatchGrant`. Until then every watch is refused with `UNAVAILABLE`.
+- **tacplus: let a Java handler read the Authorizer's JWKS** (2026-12-06, #63): `Authorizer.getJwkCache()` is
+  public but returns the package-private `JwkCache`, so `TraceTokens.verify(raw, keyFor, now)` has no `keyFor`
+  from handler code; eventbus runs a second JWK view watch (`TraceTokenKeys`). A public `Authorizer.jwk(kid)`
+  (or a public `JwkCache`) would let it drop that watch.
+- **Only trace-topic publishers' events are trusted for scope filtering** (2026-12-06, #63): a tenant watch shows
+  a hop whole when the event's `tid` is its tenant. Any service allowed to publish to
+  `eventbus.TraceEventBus.trace_events` could write a `tid` it does not hold. Check whether the topic's
+  auth_services should stamp or check the publisher's tid on trace events.
+- **`TopicManager.alterTopicConfig` could lengthen the trace topic's retention** (2026-12-03, #63; updated
+  2026-12-06): it sets any `retention.ms` on any topic. Latent today: the Admin rpc `UpdateTopicConfig` is refused
+  to every caller (decisions/2026-09-13-admin-rpc-caller-scoping.md). If it is ever opened, refuse a retention
+  change on a topic `markEphemeral` names.
 - **llmproxy's and deploymentproxy's release-tags.sh hold a line back once its minor reaches 10** (2026-11-13, #2):
   they take the line's highest patch from `git tag -l "v$line.*"`, a glob that also matches `v0.10.x` for line
   `0.1`, and `sort -t. -k3,3n` then picks `v0.10.x`'s patch, so `0.1` never moves again. eventbus's
