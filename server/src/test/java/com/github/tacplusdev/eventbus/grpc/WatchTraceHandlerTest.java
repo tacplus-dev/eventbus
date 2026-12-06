@@ -209,14 +209,20 @@ class WatchTraceHandlerTest {
 
     @Test
     void withoutTheKernelsAuthorizeTraceWatchEveryWatchIsRefused() throws Exception {
-        WatchTraceHandler handler = handler(WatchTraceHandler.KERNEL_NOT_AVAILABLE);
-        Stream watch = new Stream();
+        List<io.grpc.ManagedChannel> channels = new ArrayList<>();
+        try {
+            var unreachable = FakeKernelMint.unreachable(channels);
+            WatchTraceHandler handler = handler(new KernelTraceWatchAuthorizer(() -> unreachable));
+            Stream watch = new Stream();
 
-        ProtoException e = assertThrows(ProtoException.class, () ->
-                handler.subscribeTrace(caller(SKIPPER, TENANT), request(token(TraceTokenSigner.newTraceId(), TENANT)), watch));
-        assertEquals(ProtoException.UNAVAILABLE, e.getCode());
-        assertTrue(watch.events.isEmpty());
-        assertEquals(0, handler.activeStreamCount());
+            ProtoException e = assertThrows(ProtoException.class, () ->
+                    handler.subscribeTrace(caller(SKIPPER, TENANT), request(token(TraceTokenSigner.newTraceId(), TENANT)), watch));
+            assertEquals(ProtoException.UNAVAILABLE, e.getCode());
+            assertTrue(watch.events.isEmpty());
+            assertEquals(0, handler.activeStreamCount());
+        } finally {
+            channels.forEach(io.grpc.ManagedChannel::shutdownNow);
+        }
     }
 
     @Test

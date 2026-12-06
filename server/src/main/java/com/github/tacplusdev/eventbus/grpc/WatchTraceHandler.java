@@ -64,7 +64,8 @@ public class WatchTraceHandler implements TraceSession.TraceSessionHandler {
      * has it audit the watch (kernel.Mint/AuthorizeTraceWatch, kernel#113).
      * Returns the grant, or throws the kernel's refusal: UNAUTHENTICATED for a
      * token that does not verify, PERMISSION_DENIED for a watcher holding no
-     * trace role that covers its scope.
+     * trace role that covers its scope; UNAVAILABLE without the kernel's
+     * answer ({@link KernelTraceWatchAuthorizer}).
      */
     @FunctionalInterface
     public interface TraceWatchAuthorizer {
@@ -78,17 +79,6 @@ public class WatchTraceHandler implements TraceSession.TraceSessionHandler {
         WatchGrant authorize(String traceToken, String watcher, String watcherTid, String traceId)
                 throws ProtoException;
     }
-
-    /**
-     * The authorizer until kernel.Mint/AuthorizeTraceWatch reaches the
-     * registry's kernel contract, which eventbus generates its kernel client
-     * from: every watch is refused (UNAVAILABLE). Without the kernel there is
-     * neither a role decision nor an audit, and a watch needs both.
-     */
-    public static final TraceWatchAuthorizer KERNEL_NOT_AVAILABLE = (token, watcher, tid, traceId) -> {
-        throw new ProtoException(ProtoException.UNAVAILABLE,
-                "trace watch: the kernel's AuthorizeTraceWatch is not available");
-    };
 
     /** One open watch: a stream, the scope it may see, and when it ends. */
     private final class Watch {

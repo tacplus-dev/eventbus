@@ -247,7 +247,7 @@ service Admin {
 // tacplus-dev/tacplus#265).
 message WatchTraceRequest {
   // trace_token is the kernel-signed trace token (kernel#113: UserMint.
-  // RequestTraceToken, Mint.MintTraceToken), a compact JWS of at most 512
+  // MintTraceToken, Mint.MintTraceToken), a compact JWS of at most 512
   // bytes. It is never logged or stored.
   string trace_token = 1 [(spec.assert_required) = true, (spec.assert_max_size) = 512];
 }

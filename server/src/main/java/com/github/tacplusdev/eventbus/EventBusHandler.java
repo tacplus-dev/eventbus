@@ -21,6 +21,7 @@ import com.github.tacplusdev.eventbus.kafka.KafkaSubscriber;
 import com.github.tacplusdev.eventbus.kafka.TopicManager;
 import com.github.tacplusdev.eventbus.generated.TopicRegistry;
 import com.github.tacplusdev.eventbus.generated.TypedEventBusBindings;
+import com.github.tacplusdev.eventbus.grpc.KernelTraceWatchAuthorizer;
 import com.github.tacplusdev.eventbus.grpc.TraceTokenKeys;
 import com.github.tacplusdev.eventbus.grpc.WatchTraceHandler;
 import com.github.tacplusdev.eventbus.model.types.services.eventbus.Eventbus;
@@ -129,9 +130,10 @@ public class EventBusHandler implements Handler {
 	public EventBusHandler(ServiceManager sm) {
 		this.sm = sm;
 		// Watching a trace needs the kernel's AuthorizeTraceWatch (kernel#113),
-		// the role decision and the audit; until the registry's kernel contract
-		// has it, every watch is refused (#63).
-		this.watchTraceHandler = new WatchTraceHandler(traceTokenKeys, WatchTraceHandler.KERNEL_NOT_AVAILABLE);
+		// the role decision and the audit, through the generated kernel.Mint
+		// client; without the kernel's answer a watch is refused (#63).
+		this.watchTraceHandler = new WatchTraceHandler(traceTokenKeys,
+				new KernelTraceWatchAuthorizer(() -> sm.getGrpcClients().services().mint()));
 		this.refreshScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
 			Thread t = new Thread(r, "eventbus-state-refresh");
 			t.setDaemon(true);
