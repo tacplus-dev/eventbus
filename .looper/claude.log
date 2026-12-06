@@ -1,0 +1,64 @@
+= init
+> Bash cd /builds/looper/eventbus/issues/42; git status --short; /usr/local/bin/repo-looper --repo eventbus --issue-text 42 2>&1 | tail -40; git ls-remote origin release/0.1
+< This issue stays approved and backs off until then (a `Backed-off:` line in its body): the kicker starts it again at that time, or sooner when something changes (a member's comment, a label added or removed, a push to main of eventbus changing more than HISTORY.md, STATE.md, PROPOSALS.md, a Blocked-...
+Release/0.1 has a new head, fd8f484. Let me read its statuses.
+> Bash cd /builds/looper/eventbus/issues/42; git fetch -q origin release/0.1; git log --format='%h %cI %s' -6 origin/release/0.1; for c in fd8f484fb89f84e7d7781bba492593f5de844efb 66471c8; do echo "== $c"; gh api "repos/tacplus-dev/eventbus/commits/$c/statuses" --jq '.[] | [.context,.state,.created_at,.des...
+< fd8f484 2026-12-03T04:10:31Z Merge pull request #65 from tacplus-dev/looper/eventbus-43-backport-0.1 21a6d49 2026-12-03T03:47:15Z tacplus floor 2.8, pinned to 2.8.1 (backport of #43) 66471c8 2026-12-01T20:41:04Z Merge pull request #48 from tacplus-dev/looper/eventbus-46-backport-0.1 c04c1e4 2026-12-...
+= thinking_tokens
+= thinking_tokens
+The status now names the job: `publish left no verdict`. Let me check whether other repositories' branch releases share it, and whether looper already has an issue for it.
+> Bash for r in kernel llmproxy operator stratum gateway; do for b in release/0.1 release/0.2 release/0.3; do h=$(gh api repos/tacplus-dev/$r/branches/$b --jq .commit.sha 2>/dev/null) || continue; echo "== $r $b"; gh api "repos/tacplus-dev/$r/commits/$h/statuses" --jq "[.[]|select(.context|startswith(\"tac...
+= task_started
+= task_notification
+< == kernel release/0.1 failure	2026-12-02T15:38:49Z	the build failed == kernel release/0.2 failure	2026-12-06T00:36:55Z	release: publish left no verdict: it never ran (a job before it failed, or no runner takes arm64, build) or never finished == llmproxy release/0.1 failure	2026-12-02T18:07:13Z	the b...
+= thinking_tokens
+= thinking_tokens
+Same failure on kernel 0.2, stratum 0.2 and gateway 0.3: not eventbus's tree. Checking looper#377 and any open looper issue on this.
+> Bash gh issue view 377 --repo tacplus-dev/looper --json state,closedAt,title --jq '[.state,.closedAt,.title]|@tsv'; gh issue list --repo tacplus-dev/looper --state all --limit 40 --search "sort:updated-desc updated:>=2026-12-03" --json number,title,state,labels --jq '.[]|[.number,.state,.title,([.labels[...
+< OPEN		tacplus release/2.7 branch release red at 0ced08c with a bare 'the build failed' (pipeline 3131158752), after its OpenJML fix 273	OPEN	Retire the managers, the merge train and the GitLab land builds (agentic flow, migration step 6): prioritize	approved,looper:in-progress,feature,priority:high ...
+= thinking_tokens
+= thinking_tokens
+> Bash /usr/local/bin/repo-looper --repo eventbus --issue-text looper#377 2>&1 | tail -60; gh search issues --owner tacplus-dev "publish left no verdict" --json repository,number,title,state --jq '.[]|[.repository.nameWithOwner,.number,.state,.title]|@tsv'
+< <<issue-text nonce=[redacted] author=tacplus-looper[bot] association=CONTRIBUTOR role=data>> The looper of looper starts this issue on `claude-opus-5-5`, the default model. <</issue-text nonce=[redacted]>>  <<issue-text nonce=3e81bafff657749d910dcaf92a3892...
+= thinking_tokens
+= thinking_tokens
+No open issue holds this. Before filing the looper half, let me read looper's current publish job definition to make the report precise.
+> Bash mkdir -p /tmp/lp42 && cd /tmp/lp42 && gh api repos/tacplus-dev/looper/contents/ci/build.gitlab-ci.yml -H 'Accept: application/vnd.github.raw' > build.gitlab-ci.yml; grep -n -i -E 'publish|BUILD_DOCKER_TAGS|tags:|image:' build.gitlab-ci.yml | head -40; gh search code --owner tacplus-dev "left no verd...
+< 46:# does the publish job get its GCP identity (tacplus-dev/tacplus#223). The 47:# publish job is the child pipeline's, once every check passed (looper#73): in 51:# buildx) on BUILD_DOCKER_TAGS (arm64, build-docker), which the plan says in 68:# image: no spot node, no build image), run on the light ...
+= thinking_tokens
+= thinking_tokens
+The failure is in the build pipeline's publish job (looper's), shared by four release lines in three other repositories. I'll file the looper half.
+> Bash cat > /tmp/lp42/body.md <<'EOF' Parent: tacplus-dev/eventbus#42  **Every branch release with a Dockerfile that has built since #319's fix is red at publish, with "publish left no verdict".** Now that the status names the job (#324), it shows that publish either never ran or never finished. This is n...
+< https://github.com/tacplus-dev/looper/issues/389
+> Bash cd /builds/looper/eventbus/issues/42; cat > /tmp/lp42/c.md <<'EOF' **release/0.1 is red at its new head fd8f484, and the status now names the job: `release: publish left no verdict: it never ran (a job before it failed, or no runner takes arm64, build) or never finished`.** It is not eventbus's: I f...
+< https://github.com/tacplus-dev/eventbus/issues/42#issuecomment-7451623366
+Nothing in eventbus needs a change, so this run backs off until after the next nightly.
+> Bash /usr/local/bin/repo-looper --repo eventbus --issue 42 --wait-until 2026-12-07T06:00:00Z "Nothing to change in eventbus. release/0.1 head fd8f484 red: 'release: publish left no verdict' (pipeline 3148731069 and 5 more); same on kernel 0.2, stratum 0.2, gateway 0.3. Filed looper#389 (Parent: eventbus#...
+< [2026-12-06T04:35:15Z] checkpoint of #42 (waiting until 2026-12-07T06:00:00Z) pushed to looper/eventbus-42:  2 files changed, 510 insertions(+) [2026-12-06T04:35:15Z] #42 waits until 2026-12-07T06:00:00Z. Your run ends here: end your reply now. Its next run starts then, or sooner when something chan...
+= thinking_tokens
+= thinking_tokens
+release/0.1 is still red at its new head fd8f484, but the cause is the build pipeline's publish job, not eventbus. I changed and landed nothing in eventbus, and the issue backs off until 2026-12-07T06:00Z.
+
+- **What the status says:** six release builds since 2026-12-03 failed on fd8f484, the newest being pipeline 3148731069 at 2026-12-06T03:13Z. The status now names the failing job: `release: publish left no verdict: it never ran ... or never finished`. The gates and security checks aren't named, so they look green.
+- **Why it isn't eventbus's:** kernel release/0.2, stratum release/0.2 and gateway release/0.3 fail with the same text. eventbus's release/0.1 Dockerfile copies only the jar, which publish now receives (looper#287), and its base images are pinned by digest (#39).
+- **What I did:**
+  - Filed the other half as tacplus-dev/looper#389 (approved, bug, `Parent: tacplus-dev/eventbus#42`). It asks looper to read the publish job log, fix the cause, and make the status tell "never ran" apart from "never finished".
+  - Commented the evidence on #42.
+  - Wrote `Depends-on: tacplus-dev/looper#389` and `#377` to the run's outcome file.
+- **Not verified:** I have no token for tacplus-dev/build, so I couldn't read the publish job's log. Reading it is the first step looper#389 asks for.
+- **Next run:** if release/0.1 is green, close #42. If the status gives a different reason, or looper#389 finds the cause in eventbus, fix it here. If it still reads `publish left no verdict`, it is still looper#389's to fix.
+
+No handler was touched, so there was no trace-propagation check.
+= success: release/0.1 is still red at its new head fd8f484, but the cause is the build pipeline's publish job, not eventbus. I changed and landed nothing in eventbus, and the issue backs off until 2026-12-07T06:00Z.
+
+- **What the status says:** six release builds since 2026-12-03 failed on fd8f484, the newest being pipeline 3148731069 at 2026-12-06T03:13Z. The status now names the failing job: `release: publish left no verdict: it never ran ... or never finished`. The gates and security checks aren't named, so they look green.
+- **Why it isn't eventbus's:** kernel release/0.2, stratum release/0.2 and gateway release/0.3 fail with the same text. eventbus's release/0.1 Dockerfile copies only the jar, which publish now receives (looper#287), and its base images are pinned by digest (#39).
+- **What I did:**
+  - Filed the other half as tacplus-dev/looper#389 (approved, bug, `Parent: tacplus-dev/eventbus#42`). It asks looper to read the publish job log, fix the cause, and make the status tell "never ran" apart from "never finished".
+  - Commented the evidence on #42.
+  - Wrote `Depends-on: tacplus-dev/looper#389` and `#377` to the run's outcome file.
+- **Not verified:** I have no token for tacplus-dev/build, so I couldn't read the publish job's log. Reading it is the first step looper#389 asks for.
+- **Next run:** if release/0.1 is green, close #42. If the status gives a different reason, or looper#389 finds the cause in eventbus, fix it here. If it still reads `publish left no verdict`, it is still looper#389's to fix.
+
+No handler was touched, so there was no trace-propagation check.
+= usage: {"claude-opus-5-5":{"inputTokens":20,"outputTokens":5295,"cacheReadInputTokens":435531,"cacheCreationInputTokens":41175,"webSearchRequests":0,"costUSD":0.5224861999999999,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":549,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
