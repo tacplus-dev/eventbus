@@ -21,6 +21,7 @@ import com.github.tacplusdev.eventbus.kafka.KafkaSubscriber;
 import com.github.tacplusdev.eventbus.kafka.TopicManager;
 import com.github.tacplusdev.eventbus.generated.TopicRegistry;
 import com.github.tacplusdev.eventbus.generated.TypedEventBusBindings;
+import com.github.tacplusdev.eventbus.grpc.TraceTokenKeys;
 import com.github.tacplusdev.eventbus.grpc.WatchTraceHandler;
 import com.github.tacplusdev.eventbus.model.types.services.eventbus.Eventbus;
 import com.github.tacplusdev.eventbus.model.types.services.eventbus.EventbusStateServiceGrpc;
@@ -31,6 +32,7 @@ import com.github.tacplusdev.eventbus.model.MetaData;
 import com.github.tacplusdev.eventbus.model.chassis.collection.CollectionRuntime;
 import com.github.tacplusdev.eventbus.model.chassis.servicemanager.Auth;
 import com.github.tacplusdev.eventbus.model.chassis.grpcserver.Authorizer;
+import com.github.tacplusdev.eventbus.model.chassis.token.TraceTokens;
 import com.github.tacplusdev.eventbus.model.chassis.x509.ImmutableCertChain;
 import com.github.tacplusdev.eventbus.model.s2sm.Handler;
 import com.github.tacplusdev.eventbus.model.s2sm.ServiceManager;
@@ -118,12 +120,18 @@ public class EventBusHandler implements Handler {
 	private volatile TopicManager topicManager;
 	private volatile EventBusServiceHandlerImpl handlerImpl;
 	private WatchTraceHandler watchTraceHandler;
+	// The kernel JWKS trace tokens verify against, and the view watch that feeds it (#63).
+	private final TraceTokenKeys traceTokenKeys = new TraceTokenKeys();
+	private Authorizer.JwkSource traceTokenKeySource;
 	private KafkaSubscriber.Session traceSession;
 	private volatile Thread traceDispatchThread;
 
 	public EventBusHandler(ServiceManager sm) {
 		this.sm = sm;
-		this.watchTraceHandler = new WatchTraceHandler();
+		// Watching a trace needs the kernel's AuthorizeTraceWatch (kernel#113),
+		// the role decision and the audit; until the registry's kernel contract
+		// has it, every watch is refused (#63).
+		this.watchTraceHandler = new WatchTraceHandler(traceTokenKeys, WatchTraceHandler.KERNEL_NOT_AVAILABLE);
 		this.refreshScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
 			Thread t = new Thread(r, "eventbus-state-refresh");
 			t.setDaemon(true);
@@ -287,6 +295,11 @@ public class EventBusHandler implements Handler {
 					+ "per-topic authorization cannot be enforced");
 		}
 		TypedEventBusBindings.registerMethodAuth(authorizer);
+		if (traceTokenKeySource == null) {
+			// trace: unrelated: the kernel JWKS view feeds trace-token verification for every watch; no request causes it.
+			traceTokenKeySource = Authorizer.remoteSource(sm.conn());
+			traceTokenKeySource.start(traceTokenKeys);
+		}
 		// Last interceptor runs first, so authorization precedes request-id tagging.
 		ServerInterceptor topicAuth = authorizer.authorizingInterceptor();
 		for (ServerServiceDefinition perTopic : TypedEventBusBindings.buildPerTopicLazy(
@@ -396,14 +409,20 @@ public class EventBusHandler implements Handler {
 	 * Generic trace dispatch: emits an internal-request TraceEvent for the given
 	 * trace_id. Passed to the generated bindings so every vservice topic gets
 	 * trace dispatch without naming any vservice. Invoked only for non-empty
-	 * trace_ids on non-trace topics.
+	 * trace_ids on non-trace topics, in the publish call's context.
 	 */
 	private void dispatchTrace(String traceId) {
 		dispatchTrace(watchTraceHandler, sm.getInstanceId(), traceId);
 	}
 
-	/** {@link #dispatchTrace(String)} on a given handler and instance id; package-private for tests. */
+	/**
+	 * {@link #dispatchTrace(String)} on a given handler and instance id; package-private for tests.
+	 * The event carries the publisher's tid and compact subject, as a generated
+	 * wrapper's does (#63): the verified caller of the publish call whose context
+	 * this runs in, so a tenant-scoped watch shows the hop only in its tenant.
+	 */
 	static void dispatchTrace(WatchTraceHandler watchTraceHandler, String instanceId, String traceId) {
+		String[] publisher = TraceTokens.caller(Authorizer.AUTH_HEADER_CTX_KEY.get());
 		watchTraceHandler.dispatch(Trace.TraceEvent.newBuilder()
 			.setTraceId(traceId)
 			.setKind(Trace.TraceEventKind.TRACE_EVENT_KIND_INTERNAL_REQUEST)
@@ -412,6 +431,8 @@ public class EventBusHandler implements Handler {
 				.setInstanceId(instanceId)
 				.setTimestampMs(System.currentTimeMillis())
 				.build())
+			.setTid(publisher[0])
+			.setPeer(publisher[1])
 			.build());
 	}
 
@@ -871,6 +892,8 @@ public class EventBusHandler implements Handler {
 			traceSession.close();
 		if (watchTraceHandler != null)
 			watchTraceHandler.shutdown();
+		if (traceTokenKeySource != null)
+			traceTokenKeySource.stop();
 		refreshScheduler.shutdownNow();
 		if (publisher != null)
 			publisher.close();

@@ -3,13 +3,16 @@
 package com.github.tacplusdev.eventbus;
 
 import com.github.tacplusdev.eventbus.grpc.PublishHandler;
+import com.github.tacplusdev.eventbus.grpc.TraceTokenSigner;
 import com.github.tacplusdev.eventbus.grpc.WatchTraceHandler;
 import com.github.tacplusdev.eventbus.kafka.KafkaEmbeddedBroker;
 import com.github.tacplusdev.eventbus.kafka.KafkaPublisher;
 import com.github.tacplusdev.eventbus.kafka.TopicManager;
 import com.github.tacplusdev.eventbus.model.chassis.key.ImmutableKey;
 import com.github.tacplusdev.eventbus.model.chassis.key.KeyHelpers;
+import com.github.tacplusdev.eventbus.model.chassis.grpcserver.Authorizer;
 import com.github.tacplusdev.eventbus.model.chassis.servicemanager.Auth;
+import com.github.tacplusdev.eventbus.model.chassis.servicemanager.Caller;
 import com.github.tacplusdev.eventbus.model.chassis.token.TokenWrapper;
 import com.github.tacplusdev.eventbus.model.types.services.eventbus.Eventbus;
 import com.github.tacplusdev.eventbus.model.types.services.letsencrypt.Letsencrypt;
@@ -33,16 +36,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Trace propagation on publish, the WatchTrace hop (tacplus-dev/looper#51,
  * #28): a published message's field-200 {@code trace_id} reaches the WatchTrace
- * session that owns it, as an internal-request TraceEvent carrying that
- * trace_id, and no other session. {@link com.github.tacplusdev.eventbus.grpc.PublishTraceIdTest}
+ * sessions watching it, as an internal-request TraceEvent carrying that
+ * trace_id and the publisher's tenant (#63), and no other session. {@link com.github.tacplusdev.eventbus.grpc.PublishTraceIdTest}
  * covers the Kafka hop and stops at the dispatcher callback; this goes through
  * the real {@link EventBusHandler#dispatchTrace(WatchTraceHandler, String, String)}
  * into a real {@link WatchTraceHandler}, wired as the bindings wire it.
@@ -87,27 +88,33 @@ class WatchTraceDispatchTest {
     }
 
     /**
-     * Two WatchTrace sessions, A and B; one publish stream sending a message
-     * traced with A's trace_id, an untraced one, and one with a trace_id no
-     * session watches. A gets exactly one event after its first, with its
-     * trace_id and kind INTERNAL_REQUEST; B gets nothing after its first.
+     * WatchTrace sessions A and B on two traces, and C on A's trace scoped to
+     * another tenant; one publish stream, by a service of A's tenant, sending
+     * a message traced with A's trace_id, an untraced one, and one with a
+     * trace_id no session watches. A gets exactly one event after its first,
+     * with its trace_id, kind INTERNAL_REQUEST and the publisher's tid; C gets
+     * the crossed-context marker in its place; B gets nothing after its first.
      */
     @Test
     void aPublishsTraceIdReachesItsWatchTraceSession_andNoOther() throws Exception {
         String topic = "test.watchtracedispatch.Cert";
         topicManager.ensureTopicExists(topic);
 
-        WatchTraceHandler watchTrace = new WatchTraceHandler();
+        TraceTokenSigner kernel = new TraceTokenSigner("kernel-1");
+        WatchTraceHandler watchTrace = new WatchTraceHandler(kernel::keyFor,
+                TraceTokenSigner.grantingAsClaimed("tenant"));
+        String traceA = TraceTokenSigner.newTraceId();
+        String traceB = TraceTokenSigner.newTraceId();
         List<Trace.TraceEvent> sessionA = Collections.synchronizedList(new ArrayList<>());
         List<Trace.TraceEvent> sessionB = Collections.synchronizedList(new ArrayList<>());
-        watchTrace.subscribeTrace(null, capturing(sessionA));
-        watchTrace.subscribeTrace(null, capturing(sessionB));
+        List<Trace.TraceEvent> sessionC = Collections.synchronizedList(new ArrayList<>());
+        watch(watchTrace, kernel, traceA, TENANT, sessionA);
+        watch(watchTrace, kernel, traceB, TENANT, sessionB);
+        watch(watchTrace, kernel, traceA, OTHER_TENANT, sessionC);
         assertEquals(1, sessionA.size(), "a session's first event is its trace_id");
         assertEquals(1, sessionB.size(), "a session's first event is its trace_id");
-        String traceA = sessionA.get(0).getTraceId();
-        String traceB = sessionB.get(0).getTraceId();
-        assertFalse(traceA.isEmpty(), "the first event must carry the session's trace_id");
-        assertNotEquals(traceA, traceB, "each session gets its own trace_id");
+        assertEquals(traceA, sessionA.get(0).getTraceId(), "the first event must carry the session's trace_id");
+        assertEquals(traceB, sessionB.get(0).getTraceId(), "the first event must carry the session's trace_id");
 
         AtomicReference<Throwable> error = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
@@ -122,11 +129,13 @@ class WatchTraceDispatchTest {
                 .setAudience("eventbus")
                 .setExpiration(System.currentTimeMillis() / 1000 + 3600)
                 .setSubType("service")
-                .setSubject("spiffe://test/system/services/letsencrypt")
+                .setSubject("spiffe://test/tenants/" + TENANT + "/services/letsencrypt")
+                .setTid(TENANT)
                 .setNamespace("acme");
         token.sign(signingKey);
 
-        Context ctx = Auth.withVerifiedTokenSlot(Context.current());
+        Context ctx = Auth.withVerifiedTokenSlot(Context.current())
+                .withValue(Authorizer.AUTH_HEADER_CTX_KEY, "Bearer " + token.getBase64());
         ctx.run(() -> {
             Auth.recordVerifiedToken(token);
             PublishHandler<Letsencrypt.LetsEncryptCert> handler = new PublishHandler<>(
@@ -135,7 +144,7 @@ class WatchTraceDispatchTest {
                     traceId -> EventBusHandler.dispatchTrace(watchTrace, "instance-1", traceId));
             handler.onNext(cert("traced", traceA));
             handler.onNext(cert("untraced", ""));
-            handler.onNext(cert("unwatched", "no-such-session"));
+            handler.onNext(cert("unwatched", TraceTokenSigner.newTraceId()));
             handler.onCompleted();
         });
         assertTrue(done.await(30, TimeUnit.SECONDS), "publish stream did not terminate");
@@ -147,9 +156,30 @@ class WatchTraceDispatchTest {
         assertEquals(traceA, event.getTraceId(), "the event must carry the publish's trace_id");
         assertEquals(Trace.TraceEventKind.TRACE_EVENT_KIND_INTERNAL_REQUEST, event.getKind());
         assertEquals("instance-1", event.getRound().getInstanceId());
+        assertEquals(TENANT, event.getTid(), "the event must carry the publisher's tid");
+        // A service's peer is its location-agnostic identity (the chassis's TraceTokens.caller).
+        assertEquals("/system/services/letsencrypt", event.getPeer());
+
+        assertEquals(2, sessionC.size(), "session C, on the same trace, gets one event for the publish");
+        assertEquals(Trace.TraceEventKind.TRACE_EVENT_KIND_CROSSED_CONTEXT, sessionC.get(1).getKind(),
+                "another tenant's watch sees the publish only as the marker");
+        assertEquals("", sessionC.get(1).getRound().getService());
+        assertEquals("", sessionC.get(1).getTid());
 
         assertEquals(1, sessionB.size(),
                 "session B must get nothing after its first: no publish carried its trace_id");
+    }
+
+    private static final String TENANT = "acme0001";
+    private static final String OTHER_TENANT = "beta0002";
+
+    private static void watch(WatchTraceHandler watchTrace, TraceTokenSigner kernel, String traceId,
+                              String scope, List<Trace.TraceEvent> events) throws Exception {
+        long now = System.currentTimeMillis() / 1000;
+        watchTrace.subscribeTrace(
+                new Caller("{\"sub\":\"spiffe://test/tenants/" + scope + "/services/skipper\",\"tid\":\"" + scope + "\"}", "r"),
+                Eventbus.WatchTraceRequest.newBuilder().setTraceToken(kernel.sign(traceId, scope, now - 10, now + 3000)).build(),
+                capturing(events));
     }
 
     private static StreamObserver<Trace.TraceEvent> capturing(List<Trace.TraceEvent> events) {

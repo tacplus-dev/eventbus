@@ -243,16 +243,31 @@ service Admin {
   rpc GetClusterHealth(google.protobuf.Empty) returns (ClusterHealthResponse);
 }
 
-// TraceSession provides client-facing trace session management.
-// SubscribeTrace opens a server-streaming trace session: the server generates a
-// unique trace_id and sends it as the first TraceEvent (only trace_id set).
-// Services processing requests tagged with that trace_id publish TraceEvents
-// to the trace topic. EventBus dispatches matching events to this stream.
+// WatchTraceRequest asks to watch the trace a trace token names (#63,
+// tacplus-dev/tacplus#265).
+message WatchTraceRequest {
+  // trace_token is the kernel-signed trace token (kernel#113: UserMint.
+  // RequestTraceToken, Mint.MintTraceToken), a compact JWS of at most 512
+  // bytes. It is never logged or stored.
+  string trace_token = 1 [(spec.assert_required) = true, (spec.assert_max_size) = 512];
+}
+
+// TraceSession is WatchTrace: watching one trace's events while the stream is
+// open (#63, tacplus-dev/tacplus#265). SubscribeTrace takes a trace token and
+// needs an authenticated caller holding a trace role that covers the token's
+// scope (the tenant trace role within one tenant, the platform trace role
+// across tenants): eventbus verifies the token against the kernel's JWKS, and
+// the kernel (Mint.AuthorizeTraceWatch) decides the role and audits the watch,
+// allowed or refused. The first event carries only the trace id; then each
+// hop's TraceEvent follows as services publish it to the ephemeral trace topic,
+// until the caller closes the stream or the token's exp. A tenant-scoped watch
+// sees a hop in another tenant only as one TRACE_EVENT_KIND_CROSSED_CONTEXT
+// event (the trace id, the kind and the time).
 service TraceSession {
   option (spec.service_c2s) = {};
 
-  rpc SubscribeTrace(trace.TraceRequest) returns (stream trace.TraceEvent) {
-    option (spec.rpc) = {principal: RPC_PRINCIPAL_USER, exposure: RPC_EXPOSURE_EXTERNAL, flags: [RPC_FLAG_PUBLIC_NO_AUTH]};
+  rpc SubscribeTrace(WatchTraceRequest) returns (stream trace.TraceEvent) {
+    option (spec.rpc) = {principal: RPC_PRINCIPAL_USER, exposure: RPC_EXPOSURE_EXTERNAL, flags: [RPC_FLAG_AUTH_ANY_USER], auth_services: ["*"]};
   }
 }
 
