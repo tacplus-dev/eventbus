@@ -1,0 +1,45 @@
+= init
+> Bash cd /builds/looper/eventbus/issues/50; git status --short; /usr/local/bin/repo-looper --repo eventbus --issue-text 50 | tail -30; gh api repos/tacplus-dev/eventbus/branches/release/0.1 --jq .commit.sha
+< <<issue-text nonce=[redacted] author=tacplus-looper[bot] association=CONTRIBUTOR role=data>> This issue now notes `Depends-on: tacplus-dev/looper#315` (tacplus-dev/roadmap decisions/release-cycle-2026-12-01.md, rule 2): another component's open problem, which that component fix...
+Release/0.1's head moved to fd8f484. Let me check its statuses and #42.
+> Bash cd /builds/looper/eventbus/issues/50; gh api repos/tacplus-dev/eventbus/commits/fd8f484fb89f84e7d7781bba492593f5de844efb/statuses --jq '.[] | [.context,.state,.description,.created_at,.target_url]|@tsv' | head -20; git fetch -q origin; git log --oneline -5 origin/release/0.1; gh issue view 42 --repo...
+< tacplus-dev/release/release/0.1	failure	release: publish left no verdict: it never ran (a job before it failed, or no runner takes arm64, build) or never finished	2026-12-06T03:13:49Z	https://gitlab.com/tacplus-dev/build/-/pipelines/3148731069 tacplus-dev/release/release/0.1	failure	release: publish...
+= thinking_tokens
+= thinking_tokens
+> Bash cd /builds/looper/eventbus/issues/50; /usr/local/bin/repo-looper --repo eventbus --issue-text 42 | tail -40
+< <<issue-text nonce=[redacted] author=tacplus-looper[bot] association=CONTRIBUTOR role=data>> The run waits until 2026-12-04T06:00:00Z on something outside the looper, so it checkpointed and ended (looper#181). Its work in progress is on [`looper/eventbus-42`](https://github.com...
+= thinking_tokens
+= thinking_tokens
+> Bash cd /builds/looper/eventbus/issues/50; gh issue view 389 --repo tacplus-dev/looper --json state --jq .state; echo 'Depends-on: tacplus-dev/looper#389' >> /builds/tacplus-dev/looper/looper-runs/20261206T043628Z-issue-50/outcome; /usr/local/bin/repo-looper --repo eventbus --issue 50 --wait-until 2026-1...
+< OPEN [2026-12-06T04:37:02Z] checkpoint of #50 (waiting until 2026-12-07T06:00:00Z) pushed to looper/eventbus-50:  2 files changed, 276 insertions(+) [2026-12-06T04:37:02Z] #50 waits until 2026-12-07T06:00:00Z. Your run ends here: end your reply now. Its next run starts then, or sooner when something...
+= thinking_tokens
+= thinking_tokens
+There was nothing to change in eventbus, so I pushed nothing and #50 backs off until 2026-12-07T06:00:00Z.
+
+- **What I found:** release/0.1 has a new head, fd8f484 (#65, the backport of #43). Its release build is still red, but the status now names the job: `release: publish left no verdict: it never ran (a job before it failed, or no runner takes arm64, build) or never finished`. Six release pipelines since 2026-12-03 set it, the newest 3148731069 at 2026-12-06T03:13Z. kernel release/0.2, stratum release/0.2 and gateway release/0.3 are red with the same text.
+- **Whose it is:** the job that fails is the build project's publish job, which runs only on arm64 runners. That is not eventbus code. #42 covers the same red build: its run this morning filed the cause as tacplus-dev/looper#389, which is still open.
+- **What I recorded:** I wrote `Depends-on: tacplus-dev/looper#389` to the outcome file. That notes the dependency without holding this issue.
+- **Not verified:** I could not read the publish job's log, because I have no token for tacplus-dev/build.
+- **Checkpoint:** git showed the working tree clean beforehand, yet the checkpoint reported "2 files changed, 276 insertions" pushed to looper/eventbus-50. I didn't check what those files were; the next run should look at that diff before it lands anything.
+
+**Left for the next run:** read the `tacplus-dev/release/release/0.1` status on release/0.1's head.
+- If it is green, comment and close #50.
+- If it names an eventbus job, or looper#389 puts the cause in eventbus, fix it through #42.
+- If it still says "publish left no verdict", it stays looper#389's.
+
+No handler was touched, so there was no trace-propagation check.
+= success: There was nothing to change in eventbus, so I pushed nothing and #50 backs off until 2026-12-07T06:00:00Z.
+
+- **What I found:** release/0.1 has a new head, fd8f484 (#65, the backport of #43). Its release build is still red, but the status now names the job: `release: publish left no verdict: it never ran (a job before it failed, or no runner takes arm64, build) or never finished`. Six release pipelines since 2026-12-03 set it, the newest 3148731069 at 2026-12-06T03:13Z. kernel release/0.2, stratum release/0.2 and gateway release/0.3 are red with the same text.
+- **Whose it is:** the job that fails is the build project's publish job, which runs only on arm64 runners. That is not eventbus code. #42 covers the same red build: its run this morning filed the cause as tacplus-dev/looper#389, which is still open.
+- **What I recorded:** I wrote `Depends-on: tacplus-dev/looper#389` to the outcome file. That notes the dependency without holding this issue.
+- **Not verified:** I could not read the publish job's log, because I have no token for tacplus-dev/build.
+- **Checkpoint:** git showed the working tree clean beforehand, yet the checkpoint reported "2 files changed, 276 insertions" pushed to looper/eventbus-50. I didn't check what those files were; the next run should look at that diff before it lands anything.
+
+**Left for the next run:** read the `tacplus-dev/release/release/0.1` status on release/0.1's head.
+- If it is green, comment and close #50.
+- If it names an eventbus job, or looper#389 puts the cause in eventbus, fix it through #42.
+- If it still says "publish left no verdict", it stays looper#389's.
+
+No handler was touched, so there was no trace-propagation check.
+= usage: {"claude-opus-5-5":{"inputTokens":10,"outputTokens":1989,"cacheReadInputTokens":140902,"cacheCreationInputTokens":23201,"webSearchRequests":0,"costUSD":0.2536084,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":284,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
