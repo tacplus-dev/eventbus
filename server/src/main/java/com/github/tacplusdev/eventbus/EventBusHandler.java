@@ -19,7 +19,6 @@ import com.github.tacplusdev.eventbus.kafka.KafkaEmbeddedBroker;
 import com.github.tacplusdev.eventbus.kafka.KafkaPublisher;
 import com.github.tacplusdev.eventbus.kafka.KafkaSubscriber;
 import com.github.tacplusdev.eventbus.kafka.TopicManager;
-import com.github.tacplusdev.eventbus.generated.TopicRegistry;
 import com.github.tacplusdev.eventbus.generated.TypedEventBusBindings;
 import com.github.tacplusdev.eventbus.grpc.KernelTraceWatchAuthorizer;
 import com.github.tacplusdev.eventbus.grpc.TraceTokenKeys;
@@ -124,8 +123,7 @@ public class EventBusHandler implements Handler {
 	// The kernel JWKS trace tokens verify against, and the view watch that feeds it (#63).
 	private final TraceTokenKeys traceTokenKeys = new TraceTokenKeys();
 	private Authorizer.JwkSource traceTokenKeySource;
-	private KafkaSubscriber.Session traceSession;
-	private volatile Thread traceDispatchThread;
+	private TraceTopicDispatch traceDispatch;
 
 	public EventBusHandler(ServiceManager sm) {
 		this.sm = sm;
@@ -236,26 +234,7 @@ public class EventBusHandler implements Handler {
 
 		// Subscribe to the trace topic to dispatch events to WatchTrace streams
 		if (subscriber != null) {
-			String traceTopic = TopicRegistry.TOPIC_TRACE_EVENT_BUS_TRACE_EVENTS;
-			// A trace is never recorded (#63): its topic only fans events out to
-			// the nodes' WatchTrace streams, and LATEST below replays none of them.
-			topicManager.markEphemeral(traceTopic);
-			KafkaSubscriber.SeekParams seekParams = new KafkaSubscriber.SeekParams(
-					KafkaSubscriber.SeekMode.LATEST, 0, 0, "eventbus-trace-dispatch",
-					false, KafkaSubscriber.BackpressurePolicy.BUFFER, 1, List.of());
-			traceSession = subscriber.createSession(traceTopic, seekParams);
-			traceDispatchThread = new Thread(() -> traceSession.run(seekParams, record -> {
-				try {
-					Trace.TraceEvent event = Trace.TraceEvent.parseFrom(record.value());
-					watchTraceHandler.dispatch(event);
-				} catch (Exception e) {
-					logger.warn("Failed to parse trace event at offset={}: {}", record.offset(), e.getMessage());
-				}
-				return true;
-			}), "eventbus-trace-dispatch");
-			traceDispatchThread.setDaemon(true);
-			traceDispatchThread.start();
-			logger.info("Trace dispatch consumer started on topic {}", traceTopic);
+			traceDispatch = new TraceTopicDispatch(subscriber, topicManager, watchTraceHandler);
 		}
 
 		logger.info("Event-bus initialized: role={}, nodeId={}", role, nodeId);
@@ -887,11 +866,8 @@ public class EventBusHandler implements Handler {
 	@Override
 	public void shutdown() {
 		logger.info("Shutting down event-bus");
-		if (traceDispatchThread != null) {
-			traceDispatchThread.interrupt();
-		}
-		if (traceSession != null)
-			traceSession.close();
+		if (traceDispatch != null)
+			traceDispatch.close();
 		if (watchTraceHandler != null)
 			watchTraceHandler.shutdown();
 		if (traceTokenKeySource != null)
