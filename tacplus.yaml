@@ -12,9 +12,11 @@ depends:
   - kernel
 # The topic-auth and namespace-stamp tests take their fixture record topic from
 # letsencrypt (LetsEncryptCertBus.stream); a standalone build carries no other
-# service's topics.
+# service's topics. gateway's TracePublisher (gateway#101) is the declared
+# trace-topic publisher TracePublisherAdmissionTest admits.
 test-depends:
   - letsencrypt
+  - gateway
 header: |
   Copyright (c) 2026 Jody Scott
   SPDX-License-Identifier: Apache-2.0

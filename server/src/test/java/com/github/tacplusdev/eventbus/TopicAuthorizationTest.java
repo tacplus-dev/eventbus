@@ -241,7 +241,9 @@ class TopicAuthorizationTest {
         Server server = startServer(authorizer, true);
         try {
             // "tasks" holds a perfectly valid eventbus-audience token. The trace
-            // topic's auth_services is ["eventbus"], so it must not get in.
+            // topic's publish admits eventbus and the services declaring
+            // event_publish on it (TracePublisherAdmissionTest); tasks declares
+            // none, so it must not get in.
             Status s = call(server, serviceToken(key, "tasks"), PUBLISH_TRACE, TRACE_EVENT);
             assertEquals(Status.Code.PERMISSION_DENIED, s.getCode(),
                     "tasks must not publish to the trace topic; got " + s);
