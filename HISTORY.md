@@ -37,3 +37,4 @@ Append-only: add entries at the end, never edit or remove one (CI enforces it). 
 - 2026-12-01 looper release v0.2.1 (https://github.com/tacplus-dev/eventbus/releases/tag/v0.2.1)
 - 2026-12-01 looper release v0.2.2 (https://github.com/tacplus-dev/eventbus/releases/tag/v0.2.2)
 - 2026-12-01 looper release v0.2.3 (https://github.com/tacplus-dev/eventbus/releases/tag/v0.2.3)
+- 2026-12-07 looper issue Security job red on main: the site realm's four Jetty exceptions expired 2026-12-04 (no fixed site release; the scan never reported them, so they were removed); WatchTraceHandler's SpotBugs HIGH reported (#34)

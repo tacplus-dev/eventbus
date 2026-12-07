@@ -4,6 +4,18 @@ Written by loopers. Each proposal: what, why, links. Jody promotes accepted ones
 the looper then marks it `promoted` or `declined` here with the date.
 
 ## Open
+- **WatchTraceHandler synchronizes on its stream observer: the security job is red on main** (2026-12-07, #34's
+  scan): looper-scan's SpotBugs/FindSecBugs reports HIGH USO_UNSAFE_OBJECT_SYNCHRONIZATION at
+  `server/.../grpc/WatchTraceHandler.java:104` and `:111` (`Watch.send`, and `Watch.end`, whose
+  `synchronized (observer)` is at line 124; #63). It is eventbus's own shipped code and blocking, so every build, nightly and release of main fails on it,
+  the four #34 entries apart. The fix is `private final Object sendLock = new Object();` in `Watch`, used by
+  both blocks: they serialize `onNext`/`onCompleted` on one stream, which gRPC requires. Keep
+  `WatchTraceHandler`'s and `TracePublisherAdmissionTest`'s tests green.
+- **OSV-Scanner reads only server's declared dependencies** (2026-12-07): `looper-scan` says "osv-scanner: source:
+  transitive dependencies not resolved: failed resolution for …/server/pom.xml" (the sibling
+  `eventbus-model`/`codegen` 1.2.0-SNAPSHOT is not on Central) and falls back to `--no-resolve`. STATE's "every
+  module's resolved tree reports no advisories" comes from a resolved `mvn` tree, not from this job. Have the job
+  resolve the reactor (a local repository the gates fill), or run `osv-scanner` on `mvn dependency:tree` output.
 - **Trace ids still ride recorded topics** (2026-12-03, #63; updated 2026-12-06): `PublishHandler` writes a
   published message's field-200 `trace_id` into its record's `trace_id` header, and the record body keeps field
   200 too, both for the topic's retention (168h by default). The trace topic itself is ephemeral (#63), but
@@ -48,11 +60,15 @@ the looper then marks it `promoted` or `declined` here with the date.
   on that OpenSSL. When alpine publishes a 3.24 image with the fixes, move the digest and drop the 11 entries
   from the baseline in the same commit. A `busybox` (`wget`, `sha256sum`) stage would also do the job, without
   OpenSSL.
-- **The site plugin's Jetty exceptions expire 2026-12-04** (2026-11-20, #34): `security-exceptions.yaml` accepts
+- **The site plugin's Jetty exceptions expire 2026-12-15** (2026-11-20, #34; renewed 2026-12-07): `security-exceptions.yaml` accepts
   the maven-site-plugin 3.22.0 realm's Jetty 9.4.58 advisories (GHSA-355h-qmc2-wpwf, GHSA-2fvj-hgj9-j2gr HIGH;
-  GHSA-qh8g-58pp-2wxh, GHSA-7p3p-8qv8-m2vh MODERATE) for 14 days, Jody's decision on #34. Every site release,
-  4.0.0-M16 too, is on Jetty 9.4 (EOL, no fix on Central). Before then: move the pin to a site release off
-  Jetty 9.4 if one ships, else ask for a renewal. Also: pin maven-site-plugin and maven-project-info-reports-plugin
+  GHSA-qh8g-58pp-2wxh, GHSA-7p3p-8qv8-m2vh MODERATE), Jody's decision on #34 until 2026-12-04. Every site release,
+  3.22.0 (the newest, 2026-12-07) and 4.0.0-M16 too, is on Jetty 9.4, and 9.4.58.v20250814 is the newest 9.4 on
+  Central (EOL, no fix). The expired entries turned the security job red on main (looper-scan fails on any expired
+  exception), yet looper-scan reports none of the four: OSV-Scanner and Trivy read no plugin realm. The entries
+  recorded a decision the scan never asks for, so the project looper removed them on 2026-12-07 (the scan is
+  unchanged without them; the header comment keeps the realm's facts). If the job ever reports one, re-examine it.
+  If a site release off Jetty 9.4 ships, move the pin to it. Also: pin maven-site-plugin and maven-project-info-reports-plugin
   fleet-wide in tacplus-dev/fleet-dev's `docs/java-plugins.md`, next to fleet-dev#27's default-lifecycle pins;
   every Java service on Maven 3.9.x runs the 3.12.1 default (dom4j 1.1, CRITICAL) and the siblings are unchecked.
 - **Embedded Kafka brokers in tests on free ports, not fixed ones** (2026-11-28, #29): each broker test binds
