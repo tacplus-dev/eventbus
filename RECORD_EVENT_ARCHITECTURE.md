@@ -49,3 +49,8 @@ handling lives in the generated code of each subscriber.
   dispatch, and per-type routing — all from `event`/`record` annotations.
 - **Hand-written (vservice-neutral):** the generic hub/dispatch. No event type is
   special-cased; adding/removing a vservice only regenerates + rebuilds EventBus.
+- **The one exception, the trace topic** (`eventbus.TraceEventBus.trace_events`, #63):
+  `trace.TraceEvent` declares no producer surface, yet every service publishes its
+  hops there. eventbus's codegen admits, on that topic's publish RPC only, each
+  service that declares `(spec.event_publish)` on it (S2S, naming only itself; see
+  README, "Who publishes hops").

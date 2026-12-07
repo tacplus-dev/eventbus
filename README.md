@@ -61,6 +61,22 @@ tenant, the platform trace role across tenants.
 - The trace topic is ephemeral (a minute's retention and segment roll): it only fans events out to the
   nodes' watches. Neither a trace token nor a trace id is ever logged.
 
+**Who publishes hops.** Every service's hops of a traced call reach the trace's watcher (tacplus#265), so the
+trace topic `eventbus.TraceEventBus.trace_events` trusts the fleet's services as publishers. Its
+`PublishToTraceEvents` admits eventbus and every service that declares `(spec.event_publish)` on it (gateway#101,
+kernel#113): the codegen (`TopicDiscovery`) adds each declaring service, read from the registry's
+`event_publishes`, to the policy tacplus generates for the topic (`["eventbus"]`). The caller is checked as it is
+on every topic: a verified S2S service token whose service path is one of them. A person, an anonymous caller and
+an undeclared service are refused. A declaration must be `method_s2s` and name only its own service; any other
+shape fails generation. No other topic's policy changes.
+
+An event's `tid` and `peer` are the publisher's statement, not eventbus's: the publishing service's generated
+wrapper fills them from the caller it verified (the gateway: the caller it proxies for, never a tid the identity
+did not prove). eventbus does not stamp or check them against the publisher's own token, which, for the
+gateway and kernel, carries no tid; a tenant watch shows a hop whole when its `tid` is the watch's tenant. So
+admitting a service to the trace topic trusts it to state its callers' tenants truthfully, as the trace design
+does. The consumer logs nothing an event states.
+
 ## Configuration
 
 | Field | Default | Description |

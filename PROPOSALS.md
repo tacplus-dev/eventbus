@@ -14,10 +14,20 @@ the looper then marks it `promoted` or `declined` here with the date.
   public but returns the package-private `JwkCache`, so `TraceTokens.verify(raw, keyFor, now)` has no `keyFor`
   from handler code; eventbus runs a second JWK view watch (`TraceTokenKeys`). A public `Authorizer.jwk(kid)`
   (or a public `JwkCache`) would let it drop that watch.
-- **Only trace-topic publishers' events are trusted for scope filtering** (2026-12-06, #63): a tenant watch shows
-  a hop whole when the event's `tid` is its tenant. Any service allowed to publish to
-  `eventbus.TraceEventBus.trace_events` could write a `tid` it does not hold. Check whether the topic's
-  auth_services should stamp or check the publisher's tid on trace events.
+- **A trace event's `tid` is its publisher's statement** (2026-12-06, #63; restated 2026-12-07): the trace topic
+  now admits eventbus and the services declaring `(spec.event_publish)` on it (gateway, kernel; README, "Who
+  publishes hops"), and a tenant watch shows a hop whole when its `tid` is the watch's tenant. eventbus trusts
+  each admitted service to fill `tid`/`peer` from the caller it verified, as the trace design does. It cannot check
+  them against the publisher's token: the gateway's and kernel's tokens carry no tid, and the hop's tid is their
+  caller's, so a "tid must be the publisher's" rule would make every edge hop a marker. What would tighten it is a
+  question for Jody (RESULT of eventbus-trace-publishers, §5): e.g. a publisher whose own token carries a tid (a
+  tenant's service) may state only that tid, while a /system service (gateway, kernel) may state its caller's.
+- **tacplus: let a topic's owner admit its declared publishers** (2026-12-07, #63): tacplus records every
+  service's `event_publish` in registry.json but never folds it into a topic's publish policy, so eventbus's
+  codegen special-cases the trace topic (`TopicDiscovery.TRACE_TOPIC_REF`). The generated proto and registry still
+  say `PublishToTraceEvents` is `["eventbus"]`; only eventbus's `registerMethodAuth` admits the publishers. An
+  owner-side declaration in tacplus (on the topic field, e.g. "publishers: declared") would put the policy in the
+  registry, where any reader sees it, and let eventbus drop the special case.
 - **`TopicManager.alterTopicConfig` could lengthen the trace topic's retention** (2026-12-03, #63; updated
   2026-12-06): it sets any `retention.ms` on any topic. Latent today: the Admin rpc `UpdateTopicConfig` is refused
   to every caller (decisions/2026-09-13-admin-rpc-caller-scoping.md). If it is ever opened, refuse a retention
