@@ -100,11 +100,11 @@ class FleetRecordNamespaceStampTest {
         KafkaEmbeddedBroker.BrokerDefaults defaults =
                 new KafkaEmbeddedBroker.BrokerDefaults(1, 1, 1);
         List<KafkaEmbeddedBroker.Peer> voters =
-                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 39693));
+                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 21693));
 
         broker = new KafkaEmbeddedBroker(
                 1, KafkaEmbeddedBroker.Role.COMBINED, tempDir.resolve("kafka-data"),
-                "localhost", 39692, 39693,
+                "localhost", 21692, 21693,
                 voters, clusterId, defaults, null);
 
         bootstrapAddress = broker.localAddress();

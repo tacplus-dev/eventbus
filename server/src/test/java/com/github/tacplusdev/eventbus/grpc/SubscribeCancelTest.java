@@ -58,11 +58,11 @@ class SubscribeCancelTest {
         KafkaEmbeddedBroker.BrokerDefaults defaults =
                 new KafkaEmbeddedBroker.BrokerDefaults(2, 1, 1);
         List<KafkaEmbeddedBroker.Peer> voters =
-                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 39193));
+                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 21193));
 
         broker = new KafkaEmbeddedBroker(
                 1, KafkaEmbeddedBroker.Role.COMBINED, tempDir.resolve("kafka-data"),
-                "localhost", 39192, 39193,
+                "localhost", 21192, 21193,
                 voters, clusterId, defaults, null);
 
         bootstrapAddress = broker.localAddress();

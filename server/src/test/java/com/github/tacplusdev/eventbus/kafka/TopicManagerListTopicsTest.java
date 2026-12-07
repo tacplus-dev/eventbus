@@ -56,11 +56,11 @@ class TopicManagerListTopicsTest {
         KafkaEmbeddedBroker.BrokerDefaults defaults =
                 new KafkaEmbeddedBroker.BrokerDefaults(1, 1, 1);
         List<KafkaEmbeddedBroker.Peer> voters =
-                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 39793));
+                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 21793));
 
         broker = new KafkaEmbeddedBroker(
                 1, KafkaEmbeddedBroker.Role.COMBINED, tempDir.resolve("kafka-data"),
-                "localhost", 39792, 39793,
+                "localhost", 21792, 21793,
                 voters, clusterId, defaults, null);
         Thread.sleep(3000);
 

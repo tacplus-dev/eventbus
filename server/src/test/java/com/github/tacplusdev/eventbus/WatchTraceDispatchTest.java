@@ -64,11 +64,11 @@ class WatchTraceDispatchTest {
         KafkaEmbeddedBroker.BrokerDefaults defaults =
                 new KafkaEmbeddedBroker.BrokerDefaults(1, 1, 1);
         List<KafkaEmbeddedBroker.Peer> voters =
-                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 39993));
+                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 21993));
 
         broker = new KafkaEmbeddedBroker(
                 1, KafkaEmbeddedBroker.Role.COMBINED, tempDir.resolve("kafka-data"),
-                "localhost", 39992, 39993,
+                "localhost", 21992, 21993,
                 voters, clusterId, defaults, null);
 
         String bootstrapAddress = broker.localAddress();

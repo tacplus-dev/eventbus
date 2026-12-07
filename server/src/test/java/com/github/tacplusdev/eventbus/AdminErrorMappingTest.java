@@ -48,11 +48,11 @@ class AdminErrorMappingTest {
         KafkaEmbeddedBroker.BrokerDefaults defaults =
                 new KafkaEmbeddedBroker.BrokerDefaults(1, 1, 1);
         List<KafkaEmbeddedBroker.Peer> voters =
-                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 39893));
+                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 21893));
 
         broker = new KafkaEmbeddedBroker(
                 1, KafkaEmbeddedBroker.Role.COMBINED, tempDir.resolve("kafka-data"),
-                "localhost", 39892, 39893,
+                "localhost", 21892, 21893,
                 voters, clusterId, defaults, null);
         Thread.sleep(3000);
 

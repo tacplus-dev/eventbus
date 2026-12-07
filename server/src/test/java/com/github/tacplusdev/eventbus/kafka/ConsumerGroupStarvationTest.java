@@ -49,11 +49,11 @@ class ConsumerGroupStarvationTest {
         KafkaEmbeddedBroker.BrokerDefaults defaults =
                 new KafkaEmbeddedBroker.BrokerDefaults(2, 1, 1);
         List<KafkaEmbeddedBroker.Peer> voters =
-                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 39093));
+                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 21093));
 
         broker = new KafkaEmbeddedBroker(
                 1, KafkaEmbeddedBroker.Role.COMBINED, tempDir.resolve("kafka-data"),
-                "localhost", 39092, 39093,
+                "localhost", 21092, 21093,
                 voters, clusterId, defaults, null);
 
         bootstrapAddress = broker.localAddress();

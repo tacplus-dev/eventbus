@@ -41,11 +41,11 @@ class ReplayIntegrationTest {
         KafkaEmbeddedBroker.BrokerDefaults defaults =
                 new KafkaEmbeddedBroker.BrokerDefaults(1, 1, 1);
         List<KafkaEmbeddedBroker.Peer> voters =
-                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 29093));
+                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 22093));
 
         broker = new KafkaEmbeddedBroker(
                 1, KafkaEmbeddedBroker.Role.COMBINED, tempDir.resolve("kafka-data"),
-                "localhost", 29092, 29093,
+                "localhost", 22092, 22093,
                 voters, clusterId, defaults, null);
 
         bootstrapAddress = broker.localAddress();

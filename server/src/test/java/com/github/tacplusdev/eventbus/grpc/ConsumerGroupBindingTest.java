@@ -81,11 +81,11 @@ class ConsumerGroupBindingTest {
         KafkaEmbeddedBroker.BrokerDefaults defaults =
                 new KafkaEmbeddedBroker.BrokerDefaults(2, 1, 1);
         List<KafkaEmbeddedBroker.Peer> voters =
-                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 39293));
+                List.of(new KafkaEmbeddedBroker.Peer(1, "localhost", 21293));
 
         broker = new KafkaEmbeddedBroker(
                 1, KafkaEmbeddedBroker.Role.COMBINED, tempDir.resolve("kafka-data"),
-                "localhost", 39292, 39293,
+                "localhost", 21292, 21293,
                 voters, clusterId, defaults, null);
 
         bootstrapAddress = broker.localAddress();
