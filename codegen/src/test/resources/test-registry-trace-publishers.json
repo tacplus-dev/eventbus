@@ -1,0 +1,74 @@
+{
+  "name": "services",
+  "full_path": "services",
+  "children": [
+    {
+      "name": "eventbus",
+      "full_path": "services/eventbus",
+      "types": [
+        {"name": "TraceEventBus", "fqn": "eventbus.TraceEventBus", "package": "eventbus"}
+      ],
+      "boundaries": [
+        {
+          "state_root": "TraceEventBus",
+          "boundary": "trace_events",
+          "type_fqn": "trace.TraceEvent",
+          "label": ["eventbus"],
+          "graph_type": "topic"
+        }
+      ],
+      "rpcs": [
+        {"grpc_path": "/eventbus.TraceEventBusStateService/PublishToTraceEvents", "auth_services": ["eventbus"]},
+        {"grpc_path": "/eventbus.TraceEventBusStateService/SubscribeToTraceEvents", "auth_services": ["eventbus"]}
+      ]
+    },
+    {
+      "name": "letsencrypt",
+      "full_path": "services/letsencrypt",
+      "types": [
+        {"name": "LetsEncryptCert", "fqn": "letsencrypt.LetsEncryptCert", "package": "letsencrypt"}
+      ],
+      "boundaries": [
+        {
+          "state_root": "LetsEncryptCertBus",
+          "boundary": "stream",
+          "type_fqn": "letsencrypt.LetsEncryptCert",
+          "label": ["eventbus"],
+          "graph_type": "topic"
+        }
+      ],
+      "rpcs": [
+        {"grpc_path": "/letsencrypt.LetsEncryptCertBusStateService/PublishToStream", "auth_services": ["letsencrypt"]},
+        {"grpc_path": "/letsencrypt.LetsEncryptCertBusStateService/SubscribeToStream", "auth_services": ["stratum"]}
+      ],
+      "event_publishes": [
+        {"actor_package": "letsencrypt", "actor_message": "Config", "topic_ref": "letsencrypt.LetsEncryptCertBus.stream",
+         "auth_model": "s2s", "auth_services": ["letsencrypt"]}
+      ]
+    },
+    {
+      "name": "gateway",
+      "full_path": "services/gateway",
+      "types": [
+        {"name": "TracePublisher", "fqn": "gateway.TracePublisher", "package": "gateway"}
+      ],
+      "event_publishes": [
+        {"actor_package": "gateway", "actor_message": "TracePublisher", "topic_ref": "eventbus.TraceEventBus.trace_events",
+         "auth_model": "s2s", "auth_services": ["gateway"]},
+        {"actor_package": "gateway", "actor_message": "TracePublisher", "topic_ref": "letsencrypt.LetsEncryptCertBus.stream",
+         "auth_model": "s2s", "auth_services": ["gateway"]}
+      ]
+    },
+    {
+      "name": "kernel",
+      "full_path": "services/kernel",
+      "types": [
+        {"name": "Config", "fqn": "kernel.Config", "package": "kernel"}
+      ],
+      "event_publishes": [
+        {"actor_package": "kernel", "actor_message": "Config", "topic_ref": "eventbus.TraceEventBus.trace_events",
+         "auth_model": "s2s", "auth_services": ["kernel"]}
+      ]
+    }
+  ]
+}

@@ -228,7 +228,10 @@ public class TypedRpcGenerator {
      * and without them the Authorizer denies every S2S caller.
      *
      * <p>Patterns come from the registry's per-rpc auth_services, which is
-     * tacplus's own computation of (spec.service_s2s); nothing is derived here.
+     * tacplus's own computation of (spec.service_s2s). The one addition is
+     * TopicDiscovery's: the trace topic's publish rpc also admits the services
+     * that declare (spec.event_publish) on it ({@link
+     * com.github.tacplusdev.eventbus.codegen.TopicDiscovery#TRACE_TOPIC_REF}).
      */
     private void emitRegisterMethodAuth(StringBuilder sb, List<TopicField> topics) {
         Map<String, List<String>> byRpc = collectMethodAuth(topics);

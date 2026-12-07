@@ -122,6 +122,14 @@ public class TopicDiscovery {
             return declaringPackage + "." + stateName + "StateService";
         }
 
+        /**
+         * The topic's canonical ref, {@code <declaringPackage>.<StateName>.<field>},
+         * as an {@code event_publish}'s topic_ref names it.
+         */
+        public String getTopicRef() {
+            return declaringPackage + "." + stateName + "." + fieldName;
+        }
+
         /** The topic's publish rpc name, as the generated proto declares it. */
         public String getPublishRpcName() { return "PublishTo" + getFieldPascal(); }
 
@@ -132,9 +140,10 @@ public class TopicDiscovery {
 
         /**
          * rpc name -> the auth_services patterns declared on that rpc by
-         * (spec.service_s2s) in the generated proto. This is the policy the
-         * chassis Authorizer enforces for the topic; empty means the registry
-         * declared none.
+         * (spec.service_s2s) in the generated proto, plus, on the trace topic's
+         * publish rpc only, its declared publishers (TRACE_TOPIC_REF). This is
+         * the policy the chassis Authorizer enforces for the topic; empty means
+         * the registry declared none.
          */
         public Map<String, List<String>> getMethodAuthServices() { return methodAuthServices; }
 
@@ -255,15 +264,112 @@ public class TopicDiscovery {
         Map<String, List<String>> rpcAuthServices = new HashMap<>();
         collectRpcAuthServices(root, rpcAuthServices);
 
+        // The services that declare (spec.event_publish) on the trace topic.
+        List<String> tracePublishers = collectDeclaredPublishers(root, TRACE_TOPIC_REF);
+
         List<TopicField> topics = new ArrayList<>();
         walkNode(root, topics, packagePathMap, typesWithSpiffeId, typesWithActorSpiffeId,
                 typesWithNamespace);
         for (TopicField topic : topics) {
             topic.setJavaOuterClass(resolveOuterClass(topic.typeProtoPackage(), topLevelNames));
-            topic.setMethodAuthServices(resolveMethodAuth(topic, rpcAuthServices));
+            Map<String, List<String>> auth = resolveMethodAuth(topic, rpcAuthServices);
+            if (TRACE_TOPIC_REF.equals(topic.getTopicRef())) {
+                auth = withDeclaredPublishers(topic, auth, tracePublishers);
+            }
+            topic.setMethodAuthServices(auth);
         }
         return topics;
     }
+
+    /**
+     * The trace topic (tacplus-dev/tacplus#265): every service's hops of a
+     * traced call are published here, so its publishers are the fleet's services
+     * that declare {@code (spec.event_publish)} on it, not only its owner.
+     * tacplus records those declarations in registry.json but leaves the topic's
+     * publish rpc at the owner's auth_services, since TraceEvent (a sys type)
+     * declares no producer surface. This is the only topic whose publish policy
+     * is widened here: every other topic keeps exactly the registry's.
+     */
+    public static final String TRACE_TOPIC_REF = "eventbus.TraceEventBus.trace_events";
+
+    /**
+     * The publish rpc's registry patterns plus each declared publisher, in
+     * order and without duplicates. The subscribe rpc is unchanged. A topic the
+     * registry left unpoliced stays unpoliced, so collectMethodAuth still
+     * refuses it.
+     */
+    private static Map<String, List<String>> withDeclaredPublishers(TopicField topic,
+                                                                    Map<String, List<String>> auth,
+                                                                    List<String> publishers) {
+        List<String> registryPatterns = auth.get(topic.getPublishRpcName());
+        if (registryPatterns == null || publishers.isEmpty()) {
+            return auth;
+        }
+        LinkedHashSet<String> patterns = new LinkedHashSet<>(registryPatterns);
+        patterns.addAll(publishers);
+        Map<String, List<String>> result = new LinkedHashMap<>(auth);
+        result.put(topic.getPublishRpcName(), List.copyOf(patterns));
+        return result;
+    }
+
+    /**
+     * Walks the registry tree collecting the services whose
+     * {@code event_publishes} name {@code topicRef}, sorted. A declaration
+     * admits its own service and nothing else: it must be S2S
+     * ({@code method_s2s}), not auth-disabled, and its auth_services must name
+     * only the declaring service (its proto package or registry name). Any
+     * other shape fails generation, naming the declaration, rather than opening
+     * the topic to a person, an anonymous caller or a third service.
+     */
+    static List<String> collectDeclaredPublishers(JsonObject node, String topicRef) {
+        TreeSet<String> result = new TreeSet<>();
+        collectDeclaredPublishers(node, topicRef, result);
+        return List.copyOf(result);
+    }
+
+    private static void collectDeclaredPublishers(JsonObject node, String topicRef, Set<String> result) {
+        if (node.has("event_publishes")) {
+            String nodeName = getStr(node, "name");
+            for (JsonElement elem : node.getAsJsonArray("event_publishes")) {
+                JsonObject binding = elem.getAsJsonObject();
+                if (!topicRef.equals(getStr(binding, "topic_ref"))) {
+                    continue;
+                }
+                String actor = getStr(binding, "actor_package");
+                String where = actor + "." + getStr(binding, "actor_message")
+                        + " (spec.event_publish) on " + topicRef;
+                if (!"s2s".equals(getStr(binding, "auth_model"))) {
+                    throw new IllegalStateException(where
+                            + " must be method_s2s: only the fleet's services publish to this topic");
+                }
+                if (binding.has("auth_disabled") && binding.get("auth_disabled").getAsBoolean()) {
+                    throw new IllegalStateException(where + " must not disable auth");
+                }
+                if (!binding.has("auth_services") || binding.getAsJsonArray("auth_services").isEmpty()) {
+                    throw new IllegalStateException(where + " must name its service in auth_services");
+                }
+                for (JsonElement p : binding.getAsJsonArray("auth_services")) {
+                    String pattern = p.getAsString();
+                    if (!SERVICE_NAME.matcher(pattern).matches()
+                            || !(pattern.equals(actor) || pattern.equals(nodeName))) {
+                        throw new IllegalStateException(where + " names \"" + pattern
+                                + "\"; a publisher's auth_services must name only its own service (\""
+                                + actor + "\")");
+                    }
+                    result.add(pattern);
+                }
+            }
+        }
+        if (node.has("children")) {
+            for (JsonElement child : node.getAsJsonArray("children")) {
+                collectDeclaredPublishers(child.getAsJsonObject(), topicRef, result);
+            }
+        }
+    }
+
+    /** A plain service name: no RE2 metacharacter can widen it past one service. */
+    private static final java.util.regex.Pattern SERVICE_NAME =
+            java.util.regex.Pattern.compile("[a-z][a-z0-9_-]*");
 
 
     /**
