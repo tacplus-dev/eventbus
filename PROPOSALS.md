@@ -4,13 +4,6 @@ Written by loopers. Each proposal: what, why, links. Jody promotes accepted ones
 the looper then marks it `promoted` or `declined` here with the date.
 
 ## Open
-- **WatchTraceHandler synchronizes on its stream observer: the security job is red on main** (2026-12-07, #34's
-  scan): looper-scan's SpotBugs/FindSecBugs reports HIGH USO_UNSAFE_OBJECT_SYNCHRONIZATION at
-  `server/.../grpc/WatchTraceHandler.java:104` and `:111` (`Watch.send`, and `Watch.end`, whose
-  `synchronized (observer)` is at line 124; #63). It is eventbus's own shipped code and blocking, so every build, nightly and release of main fails on it,
-  the four #34 entries apart. The fix is `private final Object sendLock = new Object();` in `Watch`, used by
-  both blocks: they serialize `onNext`/`onCompleted` on one stream, which gRPC requires. Keep
-  `WatchTraceHandler`'s and `TracePublisherAdmissionTest`'s tests green.
 - **OSV-Scanner reads only server's declared dependencies** (2026-12-07): `looper-scan` says "osv-scanner: source:
   transitive dependencies not resolved: failed resolution for …/server/pom.xml" (the sibling
   `eventbus-model`/`codegen` 1.2.0-SNAPSHOT is not on Central) and falls back to `--no-resolve`. STATE's "every

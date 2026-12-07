@@ -87,6 +87,8 @@ public class WatchTraceHandler implements TraceSession.TraceSessionHandler {
         final String scope;
         final long expEpochSeconds;
         final AtomicBoolean ended = new AtomicBoolean();
+        /** Serializes onNext and onCompleted on the stream, as gRPC requires; private, unlike the observer. */
+        private final Object sendLock = new Object();
         volatile ScheduledFuture<?> endAtExp;
 
         Watch(String traceId, StreamObserver<Trace.TraceEvent> observer, String scope, long expEpochSeconds) {
@@ -101,7 +103,7 @@ public class WatchTraceHandler implements TraceSession.TraceSessionHandler {
         }
 
         void send(Trace.TraceEvent event) {
-            synchronized (observer) {
+            synchronized (sendLock) {
                 observer.onNext(event);
             }
         }
@@ -121,7 +123,7 @@ public class WatchTraceHandler implements TraceSession.TraceSessionHandler {
             }
             if (complete) {
                 try {
-                    synchronized (observer) {
+                    synchronized (sendLock) {
                         observer.onCompleted();
                     }
                 } catch (Exception e) {
