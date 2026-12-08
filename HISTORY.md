@@ -39,3 +39,4 @@ Append-only: add entries at the end, never edit or remove one (CI enforces it). 
 - 2026-12-01 looper release v0.2.3 (https://github.com/tacplus-dev/eventbus/releases/tag/v0.2.3)
 - 2026-12-07 looper issue Security job red on main: the site realm's four Jetty exceptions expired 2026-12-04 (no fixed site release; the scan never reported them, so they were removed); WatchTraceHandler's SpotBugs HIGH reported (#34)
 - 2026-12-07 looper issue Security job red on main: WatchTraceHandler.Watch locked its gRPC stream observer (SpotBugs HIGH USO_UNSAFE_OBJECT_SYNCHRONIZATION x2); it locks a private object now (#63)
+- 2026-12-08 project looper tacplus.lock: tacplus main commit 5e7e5901 → 591a2681 (the chassis: Go pool drops its active endpoint when none is routable, Rust static pool keeps redialing endpoints down at startup, Rust/Java keep the refresh token across renewals: tacplus#1246, #1248, #1249); build image unchanged
