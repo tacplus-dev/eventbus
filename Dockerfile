@@ -31,7 +31,8 @@ RUN case "${TARGETARCH}" in \
 FROM busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 AS setup
 RUN mkdir -p /var/lib/eventbus/data
 
-FROM gcr.io/distroless/java21-debian13@sha256:132eb554519304beb13de16013176efb8aa67bb7bf9e2d1ca340e97e744c3cb3
+# gcr.io/distroless/java21-debian13:latest, moved 2026-12-10 to the build carrying glibc 2.41-12+deb13u6 (CVE-2026-136270).
+FROM gcr.io/distroless/java21-debian13@sha256:29750d2a367acdc928604e0e188e7ca8025ee29b0e6d19eae15a72e4e43dc8fe
 
 ARG BUILD_DATE
 ARG VCS_REF
