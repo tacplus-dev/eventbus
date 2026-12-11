@@ -43,3 +43,4 @@ Append-only: add entries at the end, never edit or remove one (CI enforces it). 
 - 2026-12-10 project looper: pin tacplus main 4437592c (tacplus#1256: the explicit tenant settings-write grant; stratum's contract now declares its SliceWriter, which an older tacplus cannot read); build image unchanged.
 - 2026-12-10 project looper base image gcr.io/distroless/java21-debian13 132eb554 → 29750d2a: glibc 2.41-12+deb13u4 → deb13u6 (CVE-2026-136270), base-files 13.8+deb13u8, libfreetype6 +deb13u2, Temurin 21.0.13+9 → 21.0.13.1+2; security-baseline.json regenerated on the new digest.
 - 2026-12-11 project looper: tacplus pin → main d235a070 (#1261 no network write on fleet config roots, #1260 flock purge) and build image 20261211-b087e16 (go1.27.5, x/net 0.64.0; tacplus#1169)
+- 2026-12-11 project looper: launcher v0.1.0 → v0.1.1 (launcher 50b47a5: go1.27.5, x/net 0.64.0; v0.1.0 carried go1.27.4's GO-2026-7037/7038/7039/7049/7051/7052; tacplus#1169)
