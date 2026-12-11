@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.github.tacplusdev.eventbus.kafka;
 
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -28,6 +29,7 @@ public class TopicManager implements AutoCloseable {
     private final int defaultPartitions;
     private final int defaultReplicationFactor;
     private final long defaultRetentionMs;
+    private final long configWaitMs;
     private final Set<String> knownTopics = new HashSet<>();
     private final Set<String> ephemeralTopics = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -39,10 +41,16 @@ public class TopicManager implements AutoCloseable {
     /** Over a given admin client, which close() closes: tests put one in front of a real broker. */
     TopicManager(Admin admin, int defaultPartitions,
                  int defaultReplicationFactor, int defaultRetentionHours) {
+        this(admin, defaultPartitions, defaultReplicationFactor, defaultRetentionHours, Duration.ofSeconds(15));
+    }
+
+    TopicManager(Admin admin, int defaultPartitions,
+                 int defaultReplicationFactor, int defaultRetentionHours, Duration configWait) {
         this.admin = admin;
         this.defaultPartitions = defaultPartitions;
         this.defaultReplicationFactor = defaultReplicationFactor;
         this.defaultRetentionMs = defaultRetentionHours * 3600L * 1000L;
+        this.configWaitMs = configWait.toMillis();
     }
 
     private static Admin createAdmin(String bootstrapServers) {
@@ -56,7 +64,10 @@ public class TopicManager implements AutoCloseable {
     // -----------------------------------------------------------------------
 
     /**
-     * Ensures a topic exists, creating it with defaults if needed.
+     * Ensures a topic exists, creating it with defaults if needed. A topic it
+     * creates is returned only once the broker reports it with its configs:
+     * the controller acks the create on its commit, and the broker's metadata
+     * image, which answers describeConfigs, can trail it (tacplus#1169).
      */
     public void ensureTopicExists(String topic) {
         if (knownTopics.contains(topic)) return;
@@ -79,6 +90,7 @@ public class TopicManager implements AutoCloseable {
             NewTopic newTopic = new NewTopic(topic, defaultPartitions, (short) defaultReplicationFactor)
                     .configs(config);
             admin.createTopics(Collections.singleton(newTopic)).all().get();
+            awaitConfigs(new ConfigResource(ConfigResource.Type.TOPIC, topic), config);
             knownTopics.add(topic);
             logger.info("Created topic: {} (partitions={}, replication={}, retention={}h)",
                     topic, defaultPartitions, defaultReplicationFactor, defaultRetentionMs / 3600000);
@@ -107,12 +119,14 @@ public class TopicManager implements AutoCloseable {
      * {@link #EPHEMERAL_RETENTION_MS} in place of the default retention, and
      * brings one that exists already (created by an older eventbus, or by a
      * consumer's metadata request with the broker's defaults) down to it.
+     * The ensure call returns once the broker reports the ephemeral configs.
      * Contacts no broker, so it may be called before the broker is up.
      */
     public void markEphemeral(String topic) {
         ephemeralTopics.add(topic);
     }
 
+    /** Creates or alters the topic and waits until the broker reports the requested configs. */
     private void ensureEphemeralTopic(String topic) throws InterruptedException, ExecutionException {
         Map<String, String> config = Map.of(
                 "retention.ms", String.valueOf(EPHEMERAL_RETENTION_MS),
@@ -120,26 +134,63 @@ public class TopicManager implements AutoCloseable {
                 "cleanup.policy", "delete",
                 "compression.type", "lz4"
         );
+        boolean created = false;
         if (!admin.listTopics().names().get().contains(topic)) {
             NewTopic newTopic = new NewTopic(topic, defaultPartitions, (short) defaultReplicationFactor)
                     .configs(config);
             try {
                 admin.createTopics(Collections.singleton(newTopic)).all().get();
-                knownTopics.add(topic);
+                created = true;
                 logger.info("Created ephemeral topic: {} (partitions={}, replication={}, retention={}ms)",
                         topic, defaultPartitions, defaultReplicationFactor, EPHEMERAL_RETENTION_MS);
-                return;
             } catch (ExecutionException e) {
                 if (!(e.getCause() instanceof org.apache.kafka.common.errors.TopicExistsException)) throw e;
             }
         }
         ConfigResource resource = new ConfigResource(ConfigResource.Type.TOPIC, topic);
-        List<AlterConfigOp> ops = config.entrySet().stream()
-                .map(c -> new AlterConfigOp(new ConfigEntry(c.getKey(), c.getValue()), AlterConfigOp.OpType.SET))
-                .toList();
-        admin.incrementalAlterConfigs(Map.of(resource, ops)).all().get();
+        if (!created) {
+            List<AlterConfigOp> ops = config.entrySet().stream()
+                    .map(c -> new AlterConfigOp(new ConfigEntry(c.getKey(), c.getValue()), AlterConfigOp.OpType.SET))
+                    .toList();
+            admin.incrementalAlterConfigs(Map.of(resource, ops)).all().get();
+            logger.info("Ephemeral topic {}: retention {}ms", topic, EPHEMERAL_RETENTION_MS);
+        }
+        awaitConfigs(resource, config);
         knownTopics.add(topic);
-        logger.info("Ephemeral topic {}: retention {}ms", topic, EPHEMERAL_RETENTION_MS);
+    }
+
+    /**
+     * Polls describeConfigs until the broker reports every wanted config, for
+     * at most the config wait; a topic it does not know yet is polled again.
+     */
+    private void awaitConfigs(ConfigResource resource, Map<String, String> wanted)
+            throws InterruptedException, ExecutionException {
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(configWaitMs);
+        Map<String, String> seen = new LinkedHashMap<>();
+        String unavailable = "broker did not return configs";
+        long remaining;
+        // trace: Kafka's admin protocol carries no trace id; these describeConfigs are the broker-side check of the change above.
+        while ((remaining = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())) > 0) {
+            try {
+                Config config = admin.describeConfigs(Collections.singleton(resource)).all()
+                        .get(remaining, TimeUnit.MILLISECONDS).get(resource);
+                for (String key : wanted.keySet()) {
+                    ConfigEntry entry = config.get(key);
+                    seen.put(key, entry == null ? null : entry.value());
+                }
+                if (wanted.equals(seen)) return;
+            } catch (ExecutionException e) {
+                if (!isUnknownTopic(e)) throw e;
+                seen.clear();
+                unavailable = "topic was not yet visible";
+            } catch (TimeoutException e) {
+                break;
+            }
+            TimeUnit.NANOSECONDS.sleep(Math.min(TimeUnit.MILLISECONDS.toNanos(100), deadline - System.nanoTime()));
+        }
+        String report = seen.isEmpty() ? unavailable : "broker still reports " + seen;
+        throw new IllegalStateException("Topic " + resource.name() + ": " + report + " (wanted " + wanted
+                + ") " + configWaitMs + "ms after the change was accepted");
     }
 
     /**
