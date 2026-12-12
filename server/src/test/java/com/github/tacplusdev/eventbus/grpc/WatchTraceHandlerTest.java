@@ -123,6 +123,14 @@ class WatchTraceHandlerTest {
                 .build();
     }
 
+    private static Trace.TraceEvent crossedContextMarker(String traceId) {
+        return Trace.TraceEvent.newBuilder()
+                .setTraceId(traceId)
+                .setKind(Trace.TraceEventKind.TRACE_EVENT_KIND_CROSSED_CONTEXT)
+                .setRound(Trace.TraceRound.newBuilder().setTimestampMs(1234))
+                .build();
+    }
+
     @Test
     void aTenantWatchSeesItsTenantsHops_andAnotherTenantsOnlyAsTheMarker() throws Exception {
         String traceId = TraceTokenSigner.newTraceId();
@@ -143,14 +151,54 @@ class WatchTraceHandlerTest {
 
         assertEquals(4, watch.events.size(), "one event per hop of the watched trace, none of another trace");
         assertEquals(own, watch.events.get(1), "a hop in the watch's tenant is shown whole");
-        Trace.TraceEvent marker = Trace.TraceEvent.newBuilder()
-                .setTraceId(traceId)
-                .setKind(Trace.TraceEventKind.TRACE_EVENT_KIND_CROSSED_CONTEXT)
-                .setRound(Trace.TraceRound.newBuilder().setTimestampMs(1234))
-                .build();
+        Trace.TraceEvent marker = crossedContextMarker(traceId);
         assertEquals(marker, watch.events.get(2),
                 "another tenant's hop is the marker alone: no service, instance, rpc, tid, peer or error");
         assertEquals(marker, watch.events.get(3), "a hop of no tenant is outside a tenant watch too");
+    }
+
+    @Test
+    void aRequesterWatchIsScopedToItsTenantLikeATenantWatch() throws Exception {
+        String traceId = TraceTokenSigner.newTraceId();
+        WatchTraceHandler handler = handler(new GrantingKernel(TENANT, "requester"));
+        Stream watch = new Stream();
+        handler.subscribeTrace(caller("cred-pair:cp-alpha", TENANT), request(token(traceId, TENANT)), watch);
+
+        Trace.TraceEvent first = Trace.TraceEvent.newBuilder().setTraceId(traceId).build();
+        assertEquals(List.of(first), watch.events);
+
+        Trace.TraceEvent own = hop(traceId, TENANT, "billing");
+        handler.dispatch(own);
+        handler.dispatch(hop(traceId, OTHER_TENANT, "secret-service"));
+        handler.dispatch(hop(traceId, "", "kernel"));
+        handler.dispatch(hop(TraceTokenSigner.newTraceId(), TENANT, "unwatched"));
+
+        Trace.TraceEvent marker = crossedContextMarker(traceId);
+        assertEquals(List.of(first, own, marker, marker), watch.events);
+    }
+
+    @Test
+    void twoTenantsWatchesOfOneTraceEachSeeOnlyTheirOwnTenantsHopsWhole() throws Exception {
+        String traceId = TraceTokenSigner.newTraceId();
+        Map<String, GrantingKernel> grants = Map.of(TENANT, new GrantingKernel(TENANT, "tenant"),
+                OTHER_TENANT, new GrantingKernel(OTHER_TENANT, "tenant"));
+        WatchTraceHandler handler = handler((token, watcher, tid, inbound) ->
+                grants.get(tid).authorize(token, watcher, tid, inbound));
+        Stream acme = new Stream();
+        Stream beta = new Stream();
+        handler.subscribeTrace(caller(SKIPPER, TENANT), request(token(traceId, TENANT)), acme);
+        handler.subscribeTrace(caller("spiffe://td/tenants/" + OTHER_TENANT + "/services/skipper", OTHER_TENANT),
+                request(token(traceId, OTHER_TENANT)), beta);
+
+        Trace.TraceEvent billing = hop(traceId, TENANT, "billing");
+        Trace.TraceEvent mail = hop(traceId, OTHER_TENANT, "mail");
+        handler.dispatch(billing);
+        handler.dispatch(mail);
+
+        Trace.TraceEvent first = Trace.TraceEvent.newBuilder().setTraceId(traceId).build();
+        Trace.TraceEvent marker = crossedContextMarker(traceId);
+        assertEquals(List.of(first, billing, marker), acme.events);
+        assertEquals(List.of(first, marker, mail), beta.events);
     }
 
     @Test
@@ -254,6 +302,37 @@ class WatchTraceHandlerTest {
         }
         assertTrue(granting.asked.isEmpty(), "the kernel is asked only about a token that verifies");
         assertEquals(0, handler.activeStreamCount());
+    }
+
+    @Test
+    void aSignedTokenWithAMalformedTraceIdOrScopeIsRefusedBeforeTheKernelIsAsked() throws Exception {
+        GrantingKernel granting = new GrantingKernel(TENANT, "tenant");
+        WatchTraceHandler handler = handler(granting);
+        String traceId = TraceTokenSigner.newTraceId();
+        String badId = "trace token: trace_id is not 22 base64url characters";
+        String badScope = "trace token: scope is not a tid or platform";
+        long t = now.get();
+
+        record Refusal(String id, String scope, String message) {}
+        for (Refusal refusal : List.of(
+                new Refusal(traceId.substring(0, 21), TENANT, badId),
+                new Refusal(traceId + "A", TENANT, badId),
+                new Refusal("+" + traceId.substring(1), TENANT, badId),
+                new Refusal(traceId, "ACME0001", badScope),
+                new Refusal(traceId, "acme001", badScope))) {
+            String token = kernel.sign(Map.of("aud", "trace", "trace_id", refusal.id(), "scope", refusal.scope(),
+                    "requester", "/users/u1", "iat", t - 10, "exp", t + 3000));
+            Stream watch = new Stream();
+            ProtoException e = assertThrows(ProtoException.class, () ->
+                    handler.subscribeTrace(caller(SKIPPER, TENANT), request(token), watch));
+            assertEquals(ProtoException.UNAUTHENTICATED, e.getCode());
+            assertFalse(e.getMessage().contains(token));
+            assertFalse(e.getMessage().contains(refusal.id()));
+            assertEquals(refusal.message(), e.getMessage());
+            assertTrue(watch.events.isEmpty());
+            assertTrue(granting.asked.isEmpty());
+            assertEquals(0, handler.activeStreamCount());
+        }
     }
 
     @Test
