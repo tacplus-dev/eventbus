@@ -48,3 +48,4 @@ Append-only: add entries at the end, never edit or remove one (CI enforces it). 
 - 2026-12-11 project looper: tacplus pin → main 6c553eec, tacplus's release commit (same compiler as d235a070; D4 matches records by exact commit; tacplus#1169)
 - 2026-12-11 project looper: tacplus pin → main 7fcf10b4, the rustls 0.23.49 builder fix (D4 matches records by exact commit; tacplus#1169)
 - 2026-12-11 project looper child: tacplus.yaml declares `fleet-built: true`: a fleet builds eventbus from its locked commit against its merged protos and never runs its release image, since its generation reads every service's config and state (states: all) (#64, tacplus-dev/tacplus#1038; the registry carries the same fact, tacplus-dev/registry#29)
+- 2026-12-12 project looper: tacplus pin → main b02000fe, the post-acceptance batch (kernel#35 tid, #1259, #132 trace publisher import, #1038; tacplus#1169)
